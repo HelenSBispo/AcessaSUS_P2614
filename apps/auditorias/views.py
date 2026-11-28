@@ -20,6 +20,7 @@ from apps.severidade.regra import calcular_severidade, matriz_de_severidade
 from .forms import AvaliacaoForm, NovaAuditoriaForm
 from .models import Auditoria, Evidencia, NaoConformidade, ResultadoChecklist
 from .servicos import concluir_auditoria, iniciar_auditoria, registrar_avaliacao
+from .sinais import auditoria_concluida
 
 ROTULO_NIVEL = dict(NaoConformidade.NIVEIS)
 
@@ -214,9 +215,7 @@ class ConcluirView(PermissaoMixin, View):
         pendencias = concluir_auditoria(auditoria)
         if pendencias:
             return render(request, "auditorias/pendencias.html", {"auditoria": auditoria, "pendencias": pendencias}, status=409)
-        from apps.relatorios.geracao import preparar_documentos  # evita dependência circular entre apps
-
-        preparar_documentos(auditoria, request.build_absolute_uri("/"))
+        auditoria_concluida.send(sender=Auditoria, auditoria=auditoria, base_url=request.build_absolute_uri("/"))
         messages.success(request, "Auditoria concluída. O relatório já pode ser exportado.")
         return redirect("relatorios:consulta", pk=auditoria.pk)
 

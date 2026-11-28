@@ -8,8 +8,8 @@ Uso após mudar pesos/faixas/piso em apps/severidade/regra.py (ex.: validação 
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from apps.auditorias.models import NaoConformidade
-from apps.relatorios.geracao import invalidar_documentos
+from apps.auditorias.models import Auditoria, NaoConformidade
+from apps.auditorias.sinais import severidade_recalculada
 from apps.severidade.regra import calcular_severidade
 
 
@@ -34,7 +34,11 @@ class Command(BaseCommand):
                 if not simular:
                     NaoConformidade.objects.filter(pk=nc.pk).update(pontuacao_severidade=novo.pontuacao, nivel_severidade=novo.nivel)
                     auditorias[nc.resultado.auditoria_id] = nc.resultado.auditoria
-            invalidados = 0 if simular else sum(invalidar_documentos(a) for a in auditorias.values())
+            invalidados = 0
+            if not simular:
+                for auditoria in auditorias.values():
+                    respostas = severidade_recalculada.send(sender=Auditoria, auditoria=auditoria)
+                    invalidados += sum(r or 0 for _f, r in respostas)
         verbo = "mudariam" if simular else "atualizadas"
         self.stdout.write(
             self.style.SUCCESS(f"{alteradas} não conformidade(s) {verbo}; {invalidados} documento(s) de relatório invalidado(s).")
