@@ -74,3 +74,21 @@ def test_invalidar_remove_registro_e_arquivo(concluida):
     nome, storage = doc.arquivo.name, doc.arquivo.storage
     assert invalidar_documentos(concluida) == 1
     assert not DocumentoRelatorio.objects.exists() and not storage.exists(nome)
+
+
+def test_medir_objetivos(cliente_auditor, auditoria, auditor):
+    import json
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    for p in auditoria.paginas.all():
+        for c in auditoria.base.criterios.all():
+            registrar_avaliacao(auditoria, c, p, auditor, DadosAvaliacao(status="CONFORME"))
+    cliente_auditor.post(reverse("auditorias:concluir", args=[auditoria.pk]))
+    saida = StringIO()
+    call_command("medir_objetivos", "--json", stdout=saida)
+    dados = json.loads(saida.getvalue())
+    assert dados["obj01a"] == {"concluidas": 1, "sem_pendencias": 1}
+    assert dados["obj02"]["sem_evidencia"] == 0
+    assert dados["obj03a"]["auditorias_medidas"] == 1 and dados["obj03a"]["maximo_s"] < 60

@@ -18,6 +18,16 @@ Arquivos: [`carga_p3_baseline_postgresql.json`](carga_p3_baseline_postgresql.jso
 
 Limitação: o cliente de carga roda na mesma máquina do servidor (2 vCPUs disputadas); os números servem para comparar versões, não para prever produção.
 
+## Objetivos do projeto (OBJ01 a, OBJ02, OBJ03 a)
+
+`python manage.py medir_objetivos` calcula os indicadores direto do banco. Execução em 28/11/2026 sobre os dados sintéticos do `seed_demo` (2 auditorias concluídas pela equipe, sem usuários externos):
+
+| Indicador | Meta (P1 §4.2.1) | Resultado |
+|---|---|---|
+| OBJ01 (a) auditorias concluídas sem pendências | 100% (mín. 3 de validação) | 2 de 2 (faltam auditorias de validação com auditores) |
+| OBJ02 não conformidades sem evidência | 0 | 0 de 4 (garantido também pelos testes de RN02) |
+| OBJ03 (a) conclusão → relatório disponível | ≤ 60 s | 0,85 s (1 auditoria concluída pela tela) |
+
 ## Medições anteriores
 
 - [`medicoes_ra01_ra02_guilherme.json`](medicoes_ra01_ra02_guilherme.json) — observação local complementar do P3 (SQLite, WSL).
