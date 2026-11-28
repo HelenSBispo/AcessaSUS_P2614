@@ -1,0 +1,5 @@
+<ul class="evidencias-lista">{% for e in nc.evidencias.all %}
+  <li>{% if e.eh_captura %}<span class="tipo">Captura de tela</span><a href="{% url 'auditorias:evidencia_arquivo' e.pk %}"><img class="miniatura" src="{% url 'auditorias:evidencia_arquivo' e.pk %}" alt="Captura de tela de {{ r.criterio.codigo }} em {{ r.pagina.nome_rota }}, abrir em tamanho original" loading="lazy"></a>
+  {% elif e.tipo == 'TRECHO_CODIGO' %}<span class="tipo">Trecho de código</span><pre class="codigo-evidencia">{{ e.conteudo }}</pre>
+  {% else %}<span class="tipo">{{ e.get_tipo_display }}:</span> {{ e.conteudo }}{% endif %}</li>
+{% endfor %}</ul>

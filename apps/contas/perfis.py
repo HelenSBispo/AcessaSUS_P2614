@@ -20,6 +20,7 @@ MATRIZ_PERMISSOES: dict[str, set[str]] = {
     "auditoria.executar": {AUDITOR},
     "auditoria.consultar": {AUDITOR, GESTOR_TI},
     "relatorio.exportar": {AUDITOR, GESTOR_TI},
+    "usuario.gerenciar": {GESTOR_TI},  # RF007: aprovar cadastros e alterar perfis
 }
 
 
@@ -31,6 +32,16 @@ def perfil_de(usuario) -> str | None:
         if perfil in nomes:
             return perfil
     return None
+
+
+def definir_perfil(usuario, perfil: str) -> None:
+    """Deixa o usuário em exatamente um dos perfis do MVP."""
+    from django.contrib.auth.models import Group
+
+    if perfil not in PERFIS:
+        raise ValueError(f"Perfil inválido: {perfil!r}")
+    usuario.groups.remove(*Group.objects.filter(name__in=PERFIS).exclude(name=perfil))
+    usuario.groups.add(Group.objects.get_or_create(name=perfil)[0])
 
 
 def possui_permissao(usuario, acao: str) -> bool:

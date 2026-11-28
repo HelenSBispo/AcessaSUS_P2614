@@ -2,4 +2,6 @@
 <div class="erro-geral" role="alert">
   {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
 </div>
+{% elif form.errors %}
+<div class="erro-geral" role="alert"><p>Corrija {% if form.errors|length == 1 %}o campo indicado{% else %}os {{ form.errors|length }} campos indicados{% endif %} abaixo.</p></div>
 {% endif %}

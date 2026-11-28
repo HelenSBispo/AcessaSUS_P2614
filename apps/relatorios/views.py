@@ -11,7 +11,7 @@ from apps.auditorias.views import _auditoria_visivel
 from apps.contas.perfis import PermissaoMixin, negar, possui_permissao
 from apps.normas.models import CriterioNormativo
 
-from .geracao import gerar_html, gerar_pdf
+from .geracao import obter_documento
 from .models import Relatorio
 
 logger = logging.getLogger("acessasus.relatorios")
@@ -26,12 +26,15 @@ class ConsultaView(PermissaoMixin, View):
         auditoria = _auditoria_visivel(request, pk)
         filtros = {k: request.GET.get(k, "") for k in ("severidade", "pagina", "principio")}
         apontamentos = auditoria.listar_apontamentos_por_severidade(filtros)
+        todos = auditoria.listar_apontamentos_por_severidade()
+        contagem = {n: todos.filter(nao_conformidade__nivel_severidade=n).count() for n in ("ALTA", "MEDIA", "BAIXA")}
         return render(
             request,
             "relatorios/consulta.html",
             {
                 "auditoria": auditoria,
                 "apontamentos": apontamentos,
+                "contagem": contagem,
                 "filtros": filtros,
                 "niveis": NaoConformidade.NIVEIS,
                 "principios": CriterioNormativo.PRINCIPIOS,
@@ -56,19 +59,16 @@ class ExportarView(PermissaoMixin, View):
             messages.error(request, "A exportação só é permitida para auditorias concluídas (RN06).")
             return redirect("relatorios:consulta", pk=auditoria.pk)
         inicio = time.perf_counter()
+        tipo = "application/pdf" if formato == Relatorio.PDF else "text/html; charset=utf-8"
         try:
-            html = gerar_html(auditoria, request)
-            if formato == Relatorio.PDF:
-                conteudo, tipo = gerar_pdf(html, request.build_absolute_uri("/")), "application/pdf"
-            else:
-                conteudo, tipo = html.encode("utf-8"), "text/html; charset=utf-8"
+            conteudo, reutilizado = obter_documento(auditoria, formato, request.build_absolute_uri("/"))
         except Exception:
             logger.exception("falha ao gerar relatorio auditoria=%s formato=%s", auditoria.pk, formato)
             messages.error(request, "Não foi possível gerar o relatório. Nenhuma emissão foi registrada.")
             return redirect("relatorios:consulta", pk=auditoria.pk)
         duracao = int((time.perf_counter() - inicio) * 1000)
-        Relatorio.objects.create(auditoria=auditoria, formato=formato, gerado_por=request.user, duracao_ms=duracao)
-        logger.info("relatorio gerado auditoria=%s formato=%s duracao_ms=%s", auditoria.pk, formato, duracao)
+        Relatorio.objects.create(auditoria=auditoria, formato=formato, gerado_por=request.user, duracao_ms=duracao, reutilizado=reutilizado)
+        logger.info("relatorio exportado auditoria=%s formato=%s duracao_ms=%s reutilizado=%s", auditoria.pk, formato, duracao, reutilizado)
         resposta = HttpResponse(conteudo, content_type=tipo)
         resposta["Content-Disposition"] = f'attachment; filename="acessasus-auditoria-{auditoria.pk}.{formato.lower()}"'
         return resposta

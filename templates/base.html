@@ -3,42 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}AcessaSUS{% endblock %} · AcessaSUS</title>
+  <title>{% block titulo %}AcessaSUS{% endblock %} | AcessaSUS</title>
+  <link rel="preload" href="{% static 'fonts/atkinson-hyperlegible-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e6b5c'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-  <header class="topo">
-    <a class="marca" href="{% url 'painel' %}">AcessaSUS</a>
-    <span class="marca-sub">eMAG 3.1 · ABNT NBR 17225:2025 · WCAG 2.2</span>
-    {% if user.is_authenticated %}
-      <div class="usuario">
-        <span>{{ user.get_full_name|default:user.username }}{% if perfil_usuario %} ({{ perfil_usuario }}){% endif %}</span>
-        <form method="post" action="{% url 'contas:sair' %}">{% csrf_token %}<button type="submit" class="botao botao-claro">Sair</button></form>
-      </div>
-    {% endif %}
-  </header>
-  <div class="layout">
-    {% if user.is_authenticated %}
-    <nav class="menu" aria-label="Menu principal">
-      <ul>
-        <li><a href="{% url 'painel' %}" {% if request.resolver_match.url_name == 'painel' %}aria-current="page"{% endif %}>Painel</a></li>
-        <li><a href="{% url 'projetos:lista' %}" {% if request.resolver_match.app_name == 'projetos' %}aria-current="page"{% endif %}>Projetos e páginas</a></li>
-        {% if pode_executar_auditoria %}<li><a href="{% url 'auditorias:nova' %}" {% if request.resolver_match.url_name == 'nova' %}aria-current="page"{% endif %}>Nova auditoria</a></li>{% endif %}
-      </ul>
-    </nav>
-    {% endif %}
-    <main id="conteudo" tabindex="-1">
-      {% if messages %}
-        <div class="mensagens">
-          {% for message in messages %}
-            <p class="mensagem mensagem-{{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>
-          {% endfor %}
+  {% block corpo %}
+  <div class="app">
+    <header class="lateral"><div class="lateral-fixo">
+      <a class="marca" href="{% url 'painel' %}">{% include "_marca.html" %}<span class="visualmente-oculto">, ir para o painel</span></a>
+      <nav class="menu" aria-label="Menu principal">
+        {% with nome=request.resolver_match.url_name app=request.resolver_match.app_name %}
+        <ul>
+          <li><a href="{% url 'painel' %}" {% if nome == 'painel' %}aria-current="page"{% endif %}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z" fill="currentColor"/></svg>Painel</a></li>
+          <li><a href="{% url 'projetos:lista' %}" {% if app == 'projetos' %}aria-current="page"{% endif %}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Projetos e páginas</a></li>
+          {% if pode_executar_auditoria %}<li><a href="{% url 'auditorias:nova' %}" {% if nome == 'nova' %}aria-current="page"{% endif %}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Nova auditoria</a></li>{% endif %}
+          {% if pode_gerenciar_usuarios %}<li><a href="{% url 'contas:usuarios' %}" {% if nome == 'usuarios' or nome == 'alterar_usuario' %}aria-current="page"{% endif %}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Usuários{% if n_cadastros_pendentes %}<span class="contador">{{ n_cadastros_pendentes }}<span class="visualmente-oculto"> cadastros aguardando aprovação</span></span>{% endif %}</a></li>{% endif %}
+        </ul>
+        {% endwith %}
+      </nav>
+      <div class="conta">
+        <span class="nome">{{ user.get_full_name|default:user.username }}</span>
+        <span class="papel">{{ perfil_usuario|default:"Sem perfil" }}</span>
+        <div class="conta-acoes">
+          <a href="{% url 'contas:minha_conta' %}">Minha conta</a>
+          <form method="post" action="{% url 'contas:sair' %}">{% csrf_token %}<button type="submit" class="link-sair">Sair</button></form>
         </div>
-      {% endif %}
+      </div>
+    </div></header>
+    <main id="conteudo" class="principal" tabindex="-1">
+      {% include "_mensagens.html" %}
       {% block conteudo %}{% endblock %}
     </main>
   </div>
+  {% endblock %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

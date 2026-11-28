@@ -1,0 +1,26 @@
+# Sobreposição opcional com HTTPS (DT-02): Caddy como proxy reverso com certificado local.
+# Uso: docker compose -f docker-compose.yml -f docker-compose.https.yml up --build -d
+# Acesse https://localhost (o navegador pede para confiar no certificado local do Caddy).
+services:
+  web:
+    environment:
+      DJANGO_HTTPS: "1"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://localhost
+    ports: !reset []
+    expose:
+      - "8000"
+
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+    depends_on:
+      - web
+
+volumes:
+  caddy_dados:

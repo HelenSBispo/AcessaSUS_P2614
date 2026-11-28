@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Alterar acesso{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'contas:usuarios' %}">Voltar para Usuários</a>
+<div class="cabecalho"><div>
+  <h1>Alterar acesso de {{ alvo.get_full_name|default:alvo.username }}</h1>
+  <p class="subtitulo">{{ alvo.email|default:alvo.username }}</p>
+</div></div>
+<form method="post" class="bloco formulario" novalidate>
+  {% csrf_token %}
+  {% include "_form_erros.html" %}
+  {{ form.perfil.as_field_group }}
+  <div class="opcao">{{ form.ativo }}<label for="{{ form.ativo.id_for_label }}">{{ form.ativo.label }}. Contas inativas não conseguem entrar.</label></div>
+  <div class="acoes"><button type="submit" class="botao botao-primario">Salvar alterações</button><a class="botao" href="{% url 'contas:usuarios' %}">Cancelar</a></div>
+</form>
+{% endblock %}

@@ -1,6 +1,7 @@
 from django import forms
 from django.conf import settings
 
+from apps.formularios import SemDoisPontos
 from apps.normas.models import BaseNormativa
 from apps.projetos.models import Pagina, Projeto
 from apps.projetos.validacao import validar_url_sem_dado_pessoal
@@ -24,7 +25,7 @@ def validar_captura(arquivo) -> None:
         raise forms.ValidationError("O conteúdo do arquivo não corresponde a uma imagem PNG ou JPG.")
 
 
-class NovaAuditoriaForm(forms.Form):
+class NovaAuditoriaForm(SemDoisPontos, forms.Form):
     projeto = forms.ModelChoiceField(queryset=Projeto.objects.all(), label="Projeto")
     paginas = forms.ModelMultipleChoiceField(
         queryset=Pagina.objects.none(), widget=forms.CheckboxSelectMultiple, label="Páginas abrangidas"
@@ -42,7 +43,7 @@ class NovaAuditoriaForm(forms.Form):
             self.fields["projeto"].initial = projeto_id
 
 
-class AvaliacaoForm(forms.Form):
+class AvaliacaoForm(SemDoisPontos, forms.Form):
     status = forms.ChoiceField(choices=ResultadoChecklist.STATUS, widget=forms.RadioSelect, label="Resultado")
     justificativa = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 2}), label="Justificativa do Não Aplicável")
     descricao = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}), label="Descrição da falha")

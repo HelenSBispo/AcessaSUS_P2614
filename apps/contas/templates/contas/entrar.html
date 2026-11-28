@@ -1,16 +1,17 @@
-{% extends "base.html" %}
+{% extends "base_publica.html" %}
 {% block titulo %}Entrar{% endblock %}
 {% block conteudo %}
-<div class="cartao cartao-estreito">
-  <h1>Entrar</h1>
-  <p>Acesso restrito a usuários cadastrados (Auditor ou Gestor de TI).</p>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {% include "_form_erros.html" %}
-    {{ form.username.as_field_group }}
-    {{ form.password.as_field_group }}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit" class="botao botao-primario">Entrar</button>
-  </form>
+<h1>Entrar</h1>
+<p class="subtitulo">Use o e-mail e a senha da sua conta de Auditor ou Gestor de TI.</p>
+<form method="post" class="formulario" novalidate>
+  {% csrf_token %}
+  {% include "_form_erros.html" %}
+  {{ form.username.as_field_group }}
+  {{ form.password.as_field_group }}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="botao botao-primario botao-largo">Entrar</button>
+</form>
+<div class="alternativa">
+  <p>Ainda não tem conta? <a href="{% url 'contas:cadastro' %}">Criar conta</a>. O acesso é liberado depois que o Gestor de TI aprovar o cadastro.</p>
 </div>
 {% endblock %}

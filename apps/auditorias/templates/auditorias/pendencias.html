@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block titulo %}Pendências{% endblock %}
 {% block conteudo %}
-<h1>A auditoria ainda não pode ser concluída</h1>
-<p role="alert">Existem {{ pendencias|length }} avaliações pendentes. A auditoria continua Em andamento.</p>
-<ul>{% for p in pendencias %}<li>{{ p }}</li>{% endfor %}</ul>
-<p><a class="botao" href="{% url 'auditorias:checklist' auditoria.pk %}">Voltar ao checklist</a></p>
+<a class="voltar" href="{% url 'auditorias:checklist' auditoria.pk %}">Voltar ao checklist</a>
+<h1>Ainda faltam avaliações</h1>
+<p class="erro-geral" role="alert">Há {{ pendencias|length }} avaliaç{{ pendencias|length|pluralize:"ão,ões" }} pendente{{ pendencias|length|pluralize }}. A auditoria continua em andamento até que todas sejam registradas.</p>
+<section class="bloco" aria-labelledby="titulo-pend">
+  <h2 id="titulo-pend">Critérios sem resultado</h2>
+  <ul>{% for p in pendencias %}<li>{{ p }}</li>{% endfor %}</ul>
+</section>
+<p><a class="botao botao-primario" href="{% url 'auditorias:checklist' auditoria.pk %}">Voltar ao checklist</a></p>
 {% endblock %}

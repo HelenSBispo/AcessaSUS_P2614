@@ -29,6 +29,10 @@ class Projeto(models.Model):
     def listar_paginas_mapeadas(self):
         return self.paginas.all()
 
+    @property
+    def pode_ser_removido(self) -> bool:
+        return not self.auditorias.exists()
+
 
 class Pagina(models.Model):
     projeto = models.ForeignKey(Projeto, on_delete=models.CASCADE, related_name="paginas")
@@ -40,4 +44,18 @@ class Pagina(models.Model):
         constraints = [models.UniqueConstraint(fields=["projeto", "url"], name="pagina_url_unica_por_projeto")]
 
     def __str__(self) -> str:
-        return f"{self.nome_rota} — {self.url}"
+        return f"{self.nome_rota} ({self.url})"
+
+    @property
+    def em_uso(self) -> bool:
+        """Página já incluída em alguma auditoria: não pode ser removida (preserva o histórico)."""
+        return self.auditorias.exists()
+
+    def atualizar(self, nome_rota: str, url: str) -> None:
+        validar_url_sem_dado_pessoal(url)
+        if self.projeto.paginas.filter(url=url).exclude(pk=self.pk).exists():
+            raise ValidationError("Esta URL já está cadastrada neste projeto.", code="duplicada")
+        if self.em_uso and url != self.url:
+            raise ValidationError("A URL não pode mudar depois que a página entrou em uma auditoria. Cadastre uma nova página.")
+        self.nome_rota, self.url = nome_rota, url
+        self.save(update_fields=["nome_rota", "url"])

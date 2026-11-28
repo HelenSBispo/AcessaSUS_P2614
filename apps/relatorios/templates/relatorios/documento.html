@@ -2,50 +2,82 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Relatório de auditoria — {{ auditoria.projeto.nome }}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório de auditoria de acessibilidade: {{ auditoria.projeto.nome }}</title>
 <style>
-  @page { size: A4; margin: 2cm; @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 9pt; } }
-  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; color: #111; line-height: 1.4; }
-  h1 { font-size: 17pt; color: #0b2e59; margin-bottom: 4px; } h2 { font-size: 13pt; color: #0b2e59; margin-top: 18px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 6px; } th, td { border: 1px solid #888; padding: 5px; text-align: left; vertical-align: top; font-size: 9.5pt; }
-  thead th { background: #dce6f2; } .alta { color: #8a1111; font-weight: bold; } .media { color: #6b4300; font-weight: bold; } .baixa { color: #0b3d75; font-weight: bold; }
-  .meta td { border: none; padding: 2px 6px 2px 0; } .nota { font-size: 9pt; color: #333; }
+  @page { size: A4; margin: 1.8cm 1.6cm 2cm; @bottom-left { content: "AcessaSUS · auditoria #{{ auditoria.pk }}"; font-size: 8.5pt; color: #4a5565; } @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 8.5pt; color: #4a5565; } }
+  body { font-family: "DejaVu Sans", "Atkinson Hyperlegible", Arial, sans-serif; font-size: 10pt; color: #1f2a37; line-height: 1.45; margin: 0 auto; max-width: 60rem; padding: 0 1rem; }
+  header.capa { border-bottom: 3px solid #0e6b5c; padding-bottom: 10px; margin-bottom: 14px; }
+  .marca { color: #0e6b5c; font-weight: bold; font-size: 10pt; margin: 0; }
+  h1 { font-size: 18pt; color: #15233b; margin: 4px 0 6px; line-height: 1.15; }
+  h2 { font-size: 12.5pt; color: #15233b; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #d5dedb; }
+  dl.meta { display: grid; grid-template-columns: 9.5em 1fr; gap: 2px 10px; margin: 0; }
+  dl.meta dt { font-weight: bold; } dl.meta dd { margin: 0; }
+  .resumo { display: flex; gap: 8px; margin: 8px 0; }
+  .resumo div { flex: 1; border: 1px solid #d5dedb; border-radius: 6px; padding: 6px 8px; }
+  .resumo strong { display: block; font-size: 15pt; color: #15233b; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  th, td { border-bottom: 1px solid #d5dedb; padding: 5px 6px; text-align: left; vertical-align: top; font-size: 9pt; }
+  thead th { border-bottom: 2px solid #9aa8a4; color: #4a5565; }
+  tr { page-break-inside: avoid; }
+  .alta { color: #8e1b14; font-weight: bold; } .media { color: #6a4700; font-weight: bold; } .baixa { color: #164e8c; font-weight: bold; }
+  .nota { font-size: 8.5pt; color: #4a5565; }
+  img.captura { max-width: 220px; max-height: 160px; border: 1px solid #d5dedb; display: block; margin-top: 3px; }
+  pre { white-space: pre-wrap; font-size: 8pt; margin: 2px 0; background: #f4f7f6; padding: 3px 4px; }
+  .url { color: #4a5565; word-break: break-all; }
 </style>
 </head>
 <body>
 <main>
-<h1>Relatório de auditoria de acessibilidade</h1>
-<table class="meta" role="presentation">
-  <tr><td><strong>Projeto:</strong> {{ auditoria.projeto.nome }} ({{ auditoria.projeto.esfera_orgao }})</td></tr>
-  <tr><td><strong>Base normativa:</strong> {{ auditoria.base }}</td></tr>
-  <tr><td><strong>Auditor(a):</strong> {{ auditoria.auditor.get_full_name|default:auditoria.auditor.username }} · <strong>Concluída em:</strong> {{ auditoria.data_conclusao|date:"d/m/Y H:i" }} · <strong>Emitido em:</strong> {{ gerado_em|date:"d/m/Y H:i" }}</td></tr>
-  <tr><td><strong>Páginas:</strong> {% for p in auditoria.paginas.all %}{{ p.nome_rota }} ({{ p.url }}){% if not forloop.last %}; {% endif %}{% endfor %}</td></tr>
-</table>
+<header class="capa">
+  <p class="marca">AcessaSUS</p>
+  <h1>Relatório de auditoria de acessibilidade digital</h1>
+  <dl class="meta">
+    <dt>Projeto</dt><dd>{{ auditoria.projeto.nome }} ({{ auditoria.projeto.esfera_orgao }})</dd>
+    <dt>Checklist</dt><dd>{{ auditoria.base }}</dd>
+    <dt>Auditor(a)</dt><dd>{{ auditoria.auditor.get_full_name|default:auditoria.auditor.username }}</dd>
+    <dt>Concluída em</dt><dd>{{ auditoria.data_conclusao|date:"d/m/Y H:i" }}</dd>
+    <dt>Documento gerado</dt><dd>{{ gerado_em|date:"d/m/Y H:i" }}</dd>
+    <dt>Páginas</dt><dd>{% for p in auditoria.paginas.all %}{{ p.nome_rota }} (<span class="url">{{ p.url }}</span>){% if not forloop.last %}; {% endif %}{% endfor %}</dd>
+  </dl>
+</header>
+
 <h2>Resumo</h2>
-<p>{{ apontamentos|length }} não conformidades: {{ contagem.ALTA }} de severidade Alta, {{ contagem.MEDIA }} Média e {{ contagem.BAIXA }} Baixa.</p>
-<p class="nota">A severidade é um método de priorização definido pela equipe AcessaSUS (pontuação = peso do impacto × peso do alcance, com piso por impacto). As normas fundamentam o critério violado, não a escala de severidade.</p>
+<div class="resumo">
+  <div><strong>{{ contagem.ALTA }}</strong>severidade Alta</div>
+  <div><strong>{{ contagem.MEDIA }}</strong>severidade Média</div>
+  <div><strong>{{ contagem.BAIXA }}</strong>severidade Baixa</div>
+  <div><strong>{{ conformes }}/{{ total_resultados }}</strong>avaliações conformes</div>
+</div>
+<p class="nota">A severidade é um método de priorização definido pela equipe AcessaSUS: pontuação = peso do impacto × peso do alcance, com piso por impacto (Alto ⇒ no mínimo Média; Crítico ⇒ Alta). As normas fundamentam o critério violado, não a escala de severidade. {{ nao_aplicaveis }} avaliação(ões) marcada(s) como Não Aplicável, com justificativa.</p>
+
 <h2>Não conformidades ordenadas por severidade</h2>
 {% if apontamentos %}
 <table>
-  <thead><tr><th scope="col">Severidade</th><th scope="col">Critério e referência</th><th scope="col">Página</th><th scope="col">Descrição</th><th scope="col">Impacto / alcance / pontuação</th><th scope="col">Evidências</th></tr></thead>
+  <thead><tr><th scope="col">Severidade</th><th scope="col">Critério e referência</th><th scope="col">Página</th><th scope="col">Falha encontrada</th><th scope="col">Impacto / alcance</th><th scope="col">Evidências</th></tr></thead>
   <tbody>{% for r in apontamentos %}{% with nc=r.nao_conformidade %}
     <tr>
-      <td class="{{ nc.nivel_severidade|lower }}">{{ nc.get_nivel_severidade_display }}</td>
-      <td>{{ r.criterio.codigo }} — {{ r.criterio.titulo }}<br>{{ r.criterio.obter_detalhes_diretriz }}</td>
-      <td>{{ r.pagina.nome_rota }}<br>{{ r.pagina.url }}</td>
+      <td class="{{ nc.nivel_severidade|lower }}">{{ nc.get_nivel_severidade_display }} ({{ nc.pontuacao_severidade }})</td>
+      <td>{{ r.criterio.codigo }}: {{ r.criterio.titulo }}<br><span class="nota">{{ r.criterio.obter_detalhes_diretriz }}</span></td>
+      <td>{{ r.pagina.nome_rota }}</td>
       <td>{{ nc.descricao_falha }}</td>
-      <td>{{ nc.get_impacto_usuario_display }} / {{ nc.get_alcance_barreira_display }} / {{ nc.pontuacao_severidade }}</td>
-      <td>{% for e in nc.evidencias.all %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+      <td>{{ nc.impacto_curto }} / {{ nc.alcance_curto }}</td>
+      <td>{% for e in nc.evidencias.all %}
+        {% if e.eh_captura %}Captura de tela<img class="captura" src="{{ e.como_data_uri }}" alt="Captura de tela da falha em {{ r.criterio.codigo }}, {{ r.pagina.nome_rota }}">
+        {% elif e.tipo == 'TRECHO_CODIGO' %}Trecho de código<pre>{{ e.conteudo }}</pre>
+        {% else %}{{ e.get_tipo_display }}: {{ e.conteudo }}{% endif %}{% if not forloop.last %}<br>{% endif %}
+      {% endfor %}</td>
     </tr>
   {% endwith %}{% endfor %}</tbody>
 </table>
 {% else %}<p>Nenhuma não conformidade registrada.</p>{% endif %}
-<h2>Resultados de todos os critérios avaliados</h2>
+
+<h2>Resultado de todos os critérios avaliados</h2>
 <table>
   <thead><tr><th scope="col">Página</th><th scope="col">Critério</th><th scope="col">Resultado</th><th scope="col">Justificativa</th></tr></thead>
-  <tbody>{% for r in resultados %}<tr><td>{{ r.pagina.nome_rota }}</td><td>{{ r.criterio.codigo }} — {{ r.criterio.titulo }}</td><td>{{ r.get_status_display }}</td><td>{{ r.justificativa|default:"—" }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for r in resultados %}<tr><td>{{ r.pagina.nome_rota }}</td><td>{{ r.criterio.codigo }}: {{ r.criterio.titulo }}</td><td>{{ r.get_status_display }}</td><td>{{ r.justificativa|default:"—" }}</td></tr>{% endfor %}</tbody>
 </table>
-<p class="nota">Este relatório não contém dados pessoais de pacientes (RN04).</p>
+<p class="nota">Este relatório não contém dados pessoais de pacientes (RN04). O conteúdo é fixo após a conclusão da auditoria (RN06).</p>
 </main>
 </body>
 </html>

@@ -1,35 +1,123 @@
 from django import forms
-from django.conf import settings
-from django.contrib.auth.forms import AuthenticationForm
-from django.core.cache import cache
+from django.contrib.auth import get_user_model, password_validation
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
+
+from apps.formularios import SemDoisPontos
+
+from .models import Cadastro, TentativaLogin
+from .perfis import PERFIS
 
 MENSAGEM_GENERICA = "E-mail ou senha inválidos. Verifique os dados e tente novamente."
+MENSAGEM_PENDENTE = "Seu cadastro ainda aguarda aprovação do Gestor de TI. Você poderá entrar assim que ele for aprovado."
+MENSAGEM_RECUSADO = "Seu cadastro não foi aprovado. Procure o Gestor de TI responsável pela sua equipe."
 
 
-def _chave(identificador: str) -> str:
-    return f"login-tentativas:{identificador.strip().lower()}"
-
-
-class EntrarForm(AuthenticationForm):
-    """Login por e-mail (usado como username) com bloqueio após tentativas (RNF007)."""
+class EntrarForm(SemDoisPontos, AuthenticationForm):
+    """Login por e-mail (usado como username) com bloqueio após tentativas (RNF007, RA-02)."""
 
     username = forms.CharField(label="E-mail", widget=forms.EmailInput(attrs={"autocomplete": "username", "autofocus": True}))
     error_messages = {
         "invalid_login": MENSAGEM_GENERICA,
         "inactive": MENSAGEM_GENERICA,
         "bloqueado": "Acesso bloqueado temporariamente por excesso de tentativas. Tente novamente em 15 minutos.",
+        "pendente": MENSAGEM_PENDENTE,
+        "recusado": MENSAGEM_RECUSADO,
     }
 
     def clean(self):
         identificador = self.data.get("username", "")
-        chave = _chave(identificador)
-        tentativas = cache.get(chave, 0)
-        if tentativas >= settings.LOGIN_MAX_TENTATIVAS:
+        if TentativaLogin.esta_bloqueado(identificador):
             raise forms.ValidationError(self.error_messages["bloqueado"], code="bloqueado")
+        self._verificar_cadastro_inativo(identificador, self.data.get("password", ""))
         try:
             dados = super().clean()
         except forms.ValidationError:
-            cache.set(chave, tentativas + 1, settings.LOGIN_BLOQUEIO_SEGUNDOS)
+            TentativaLogin.registrar_falha(identificador)
             raise
-        cache.delete(chave)
+        TentativaLogin.limpar(identificador)
         return dados
+
+    def _verificar_cadastro_inativo(self, identificador: str, senha: str) -> None:
+        """Informa a situação do cadastro só depois de conferir a senha (não revela se o e-mail existe)."""
+        usuario = get_user_model().objects.filter(username__iexact=identificador.strip(), is_active=False).first()
+        if not usuario or not usuario.check_password(senha):
+            return
+        cadastro = getattr(usuario, "cadastro", None)
+        if cadastro and cadastro.situacao == Cadastro.PENDENTE:
+            raise forms.ValidationError(self.error_messages["pendente"], code="pendente")
+        if cadastro and cadastro.situacao == Cadastro.RECUSADO:
+            raise forms.ValidationError(self.error_messages["recusado"], code="recusado")
+
+
+class CadastroForm(SemDoisPontos, forms.Form):
+    """Autocadastro (RF007). A conta nasce inativa e só é liberada após aprovação."""
+
+    first_name = forms.CharField(label="Nome", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "given-name"}))
+    last_name = forms.CharField(label="Sobrenome", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "family-name"}))
+    email = forms.EmailField(
+        label="E-mail institucional",
+        help_text="Será o seu login. Use o e-mail da sua equipe ou órgão.",
+        widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+    )
+    instituicao = forms.CharField(label="Instituição ou equipe", max_length=150, required=False)
+    perfil = forms.ChoiceField(
+        label="Perfil de acesso desejado",
+        choices=[(p, p) for p in PERFIS],
+        widget=forms.RadioSelect,
+        help_text="Auditor executa auditorias. Gestor de TI consulta resultados, exporta relatórios e aprova cadastros.",
+    )
+    password1 = forms.CharField(
+        label="Senha",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text="Mínimo de 8 caracteres, sem ser apenas números nem parecida com seus dados.",
+    )
+    password2 = forms.CharField(label="Confirme a senha", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+    aceite = forms.BooleanField(
+        label="Declaro que não registrarei dados pessoais de pacientes na plataforma (RN04, LGPD).",
+        error_messages={"required": "É preciso aceitar este compromisso para criar a conta."},
+    )
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if get_user_model().objects.filter(username__iexact=email).exists():
+            raise forms.ValidationError("Já existe uma conta com este e-mail. Use Entrar ou procure o Gestor de TI.")
+        return email
+
+    def clean(self):
+        dados = super().clean()
+        p1, p2 = dados.get("password1"), dados.get("password2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("password2", "As senhas não coincidem.")
+        elif p1:
+            provisorio = get_user_model()(
+                username=dados.get("email", ""), email=dados.get("email", ""), first_name=dados.get("first_name", "")
+            )
+            try:
+                password_validation.validate_password(p1, provisorio)
+            except forms.ValidationError as erro:
+                self.add_error("password1", erro)
+        return dados
+
+
+class AnaliseCadastroForm(SemDoisPontos, forms.Form):
+    """Decisão do Gestor de TI sobre um cadastro pendente."""
+
+    APROVAR, RECUSAR = "aprovar", "recusar"
+    decisao = forms.ChoiceField(choices=[(APROVAR, "Aprovar"), (RECUSAR, "Recusar")])
+    perfil = forms.ChoiceField(label="Perfil concedido", choices=[(p, p) for p in PERFIS], required=False)
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("decisao") == self.APROVAR and not dados.get("perfil"):
+            self.add_error("perfil", "Escolha o perfil a conceder.")
+        return dados
+
+
+class AlterarUsuarioForm(SemDoisPontos, forms.Form):
+    perfil = forms.ChoiceField(label="Perfil", choices=[(p, p) for p in PERFIS])
+    ativo = forms.BooleanField(label="Conta ativa", required=False)
+
+
+class AlterarSenhaForm(SemDoisPontos, PasswordChangeForm):
+    pass

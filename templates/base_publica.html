@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block corpo %}
+<div class="publica">
+  <aside class="publica-lado" aria-label="Sobre o AcessaSUS">
+    <span class="marca">{% include "_marca.html" %}</span>
+    <p class="manifesto">Auditar a acessibilidade dos serviços digitais do SUS, critério por critério.</p>
+    <ul class="principios" aria-label="Princípios avaliados">
+      <li><strong>Perceptível</strong><span>Texto alternativo, contraste, legendas</span></li>
+      <li><strong>Operável</strong><span>Teclado, foco visível, tempo suficiente</span></li>
+      <li><strong>Compreensível</strong><span>Rótulos, instruções, mensagens de erro</span></li>
+      <li><strong>Robusto</strong><span>Código compatível com leitores de tela</span></li>
+    </ul>
+    <p class="normas">Checklist fundamentado no eMAG 3.1, na WCAG 2.2 e na ABNT NBR 17225:2025.</p>
+  </aside>
+  <div class="publica-conteudo">
+    <main id="conteudo" tabindex="-1" class="{% block largura %}{% endblock %}">
+      {% include "_mensagens.html" %}
+      {% block conteudo %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

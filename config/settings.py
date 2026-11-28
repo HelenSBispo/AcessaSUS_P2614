@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.forms",
     "apps.contas",
     "apps.projetos",
     "apps.normas",
@@ -67,6 +68,8 @@ TEMPLATES = [
         },
     },
 ]
+
+FORM_RENDERER = "django.forms.renderers.TemplatesSetting"  # permite templates/django/forms/field.html
 
 WSGI_APPLICATION = "config.wsgi.application"
 
@@ -125,7 +128,19 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", not DEBUG)
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 LOGIN_MAX_TENTATIVAS = 5
-LOGIN_BLOQUEIO_SEGUNDOS = 15 * 60
+LOGIN_BLOQUEIO_SEGUNDOS = 15 * 60  # contador persistido no banco (TentativaLogin, RA-02)
+
+# DT-02 — HTTPS atrás do proxy reverso (docker-compose.https.yml, Caddy com TLS)
+if env_bool("DJANGO_HTTPS", False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^saude/$"]  # health check interno do container
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
 
 # ADR-03 — evidências em arquivo
 EVIDENCIA_TAMANHO_MAXIMO = 5 * 1024 * 1024  # 5 MB

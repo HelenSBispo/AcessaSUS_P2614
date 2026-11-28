@@ -3,16 +3,20 @@
 Uso: python manage.py seed_demo [--senha SENHA]
 """
 
+import io
 import os
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from apps.auditorias.models import Evidencia, ResultadoChecklist
 from apps.auditorias.servicos import DadosAvaliacao, concluir_auditoria, iniciar_auditoria, registrar_avaliacao
+from apps.contas.models import Cadastro
 from apps.contas.perfis import AUDITOR, GESTOR_TI
+from apps.contas.servicos import solicitar_cadastro
 from apps.normas.models import BaseNormativa
 from apps.projetos.models import Projeto
 
@@ -24,14 +28,48 @@ NC_EXEMPLO = {
 }
 
 
+def captura_sintetica() -> SimpleUploadedFile:
+    """PNG gerado na hora (botão sem texto alternativo) — nenhuma imagem real de sistema ou paciente."""
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (640, 260), "#f4f7f6")
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 640, 48], fill="#15233b")
+    d.text((16, 16), "Agendar exame (portal ficticio)", fill="#ffffff")
+    d.text((24, 80), "Data do exame: [ calendario ]", fill="#1f2a37")
+    d.rounded_rectangle([24, 150, 300, 210], radius=10, fill="#0e6b5c")
+    d.ellipse([140, 162, 184, 198], outline="#ffffff", width=4)
+    d.rectangle([330, 140, 620, 220], outline="#8e1b14", width=3)
+    d.text((340, 160), "<img src=confirmar.png>", fill="#8e1b14")
+    d.text((340, 185), "sem atributo alt", fill="#8e1b14")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return SimpleUploadedFile("botao-confirmar-sem-alt.png", buf.getvalue(), content_type="image/png")
+
+
+def dados_exemplo(criterio, pagina) -> DadosAvaliacao:
+    """Resultado sintético de cada critério × página da auditoria concluída de exemplo."""
+    nc = NC_EXEMPLO.get(criterio.codigo) if pagina.nome_rota == "Agendar exame" else None
+    if nc:
+        evidencias = [(Evidencia.OBSERVACAO, "Verificado com NVDA + Firefox no ambiente de exemplo.", None)]
+        if criterio.codigo == "C04":
+            evidencias += [
+                (Evidencia.CODIGO, '<button><img src="confirmar.png"></button>', None),
+                (Evidencia.CAPTURA, "", captura_sintetica()),
+            ]
+        return DadosAvaliacao(status=ResultadoChecklist.NAO_CONFORME, descricao=nc[0], impacto=nc[1], alcance=nc[2], evidencias=evidencias)
+    if criterio.codigo == "C08" and pagina.nome_rota == "Página inicial":
+        return DadosAvaliacao(status=ResultadoChecklist.NAO_APLICAVEL, justificativa="A página inicial não possui formulário.")
+    return DadosAvaliacao(status=ResultadoChecklist.CONFORME)
+
+
 class Command(BaseCommand):
-    help = "Cria usuários de teste e auditorias de exemplo com dados sintéticos."
+    help = "Cria usuários de teste, auditorias de exemplo e um cadastro pendente com dados sintéticos."
 
     def add_arguments(self, parser):
         parser.add_argument("--senha", default=os.environ.get("DEMO_SENHA", "Demo@AcessaSUS2026"))
 
-    @transaction.atomic
-    def handle(self, *args, senha, **options):
+    def _usuarios(self, senha):
         User = get_user_model()
         usuarios = {}
         for email, nome, sobrenome, grupo in [
@@ -44,9 +82,10 @@ class Command(BaseCommand):
                 u.save()
             u.groups.add(Group.objects.get_or_create(name=grupo)[0])
             usuarios[grupo] = u
-        auditora = usuarios[AUDITOR]
-        base = BaseNormativa.objects.get(vigente=True)
+        return usuarios
 
+    def _auditorias(self, auditora):
+        base = BaseNormativa.objects.get(vigente=True)
         projeto, _ = Projeto.objects.get_or_create(
             nome="Agendamento de Exames (exemplo)",
             defaults={
@@ -59,39 +98,40 @@ class Command(BaseCommand):
         if not projeto.paginas.exists():
             projeto.adicionar_pagina("Página inicial", "https://saude.exemplo.gov.br/")
             projeto.adicionar_pagina("Agendar exame", "https://saude.exemplo.gov.br/exames/agendar")
+        if projeto.auditorias.exists():
+            return
+        aud = iniciar_auditoria(projeto, projeto.paginas.all(), base, auditora)
+        for pagina in projeto.paginas.all():
+            for criterio in base.criterios.all():
+                registrar_avaliacao(aud, criterio, pagina, auditora, dados_exemplo(criterio, pagina))
+        concluir_auditoria(aud)
 
-        if not projeto.auditorias.exists():
-            aud = iniciar_auditoria(projeto, projeto.paginas.all(), base, auditora)
-            for pagina in projeto.paginas.all():
-                for criterio in base.criterios.all():
-                    nc = NC_EXEMPLO.get(criterio.codigo) if pagina.nome_rota == "Agendar exame" else None
-                    if nc:
-                        dados = DadosAvaliacao(
-                            status=ResultadoChecklist.NAO_CONFORME,
-                            descricao=nc[0],
-                            impacto=nc[1],
-                            alcance=nc[2],
-                            evidencias=[(Evidencia.OBSERVACAO, "Verificado com NVDA + Firefox no ambiente de exemplo.", None)],
-                        )
-                    elif criterio.codigo == "C08" and pagina.nome_rota == "Página inicial":
-                        dados = DadosAvaliacao(
-                            status=ResultadoChecklist.NAO_APLICAVEL, justificativa="A página inicial não possui formulário."
-                        )
-                    else:
-                        dados = DadosAvaliacao(status=ResultadoChecklist.CONFORME)
-                    registrar_avaliacao(aud, criterio, pagina, auditora, dados)
-            concluir_auditoria(aud)
+        projeto2, _ = Projeto.objects.get_or_create(
+            nome="Portal Saúde Municipal (exemplo)",
+            defaults={
+                "esfera_orgao": "Secretaria Municipal de Saúde (fictícia)",
+                "url_base": "https://portal.exemplo.gov.br",
+                "criado_por": auditora,
+            },
+        )
+        if not projeto2.paginas.exists():
+            projeto2.adicionar_pagina("Página inicial", "https://portal.exemplo.gov.br/")
+            projeto2.adicionar_pagina("Ouvidoria", "https://portal.exemplo.gov.br/ouvidoria")
+        iniciar_auditoria(projeto2, projeto2.paginas.all(), base, auditora)
 
-            projeto2, _ = Projeto.objects.get_or_create(
-                nome="Portal Saúde Municipal (exemplo)",
-                defaults={
-                    "esfera_orgao": "Secretaria Municipal de Saúde (fictícia)",
-                    "url_base": "https://portal.exemplo.gov.br",
-                    "criado_por": auditora,
-                },
+    @transaction.atomic
+    def handle(self, *args, senha, **options):
+        usuarios = self._usuarios(senha)
+        self._auditorias(usuarios[AUDITOR])
+        if not Cadastro.objects.filter(usuario__username="beatriz.rocha@exemplo.org").exists():
+            solicitar_cadastro(
+                email="beatriz.rocha@exemplo.org",
+                senha=senha,
+                nome="Beatriz",
+                sobrenome="Rocha",
+                perfil=AUDITOR,
+                instituicao="Equipe de UX (fictícia)",
             )
-            if not projeto2.paginas.exists():
-                projeto2.adicionar_pagina("Página inicial", "https://portal.exemplo.gov.br/")
-            iniciar_auditoria(projeto2, projeto2.paginas.all(), base, auditora)
-
-        self.stdout.write(self.style.SUCCESS("Dados de demonstração criados: auditora@exemplo.org e gestor@exemplo.org."))
+        self.stdout.write(
+            self.style.SUCCESS("Dados de demonstração criados: auditora, gestor e um cadastro pendente (beatriz.rocha@exemplo.org).")
+        )

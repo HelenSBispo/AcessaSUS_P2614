@@ -1,29 +1,76 @@
 {% extends "base.html" %}
 {% block titulo %}{{ projeto.nome }}{% endblock %}
 {% block conteudo %}
-<h1>{{ projeto.nome }}</h1>
-<p class="sub">{{ projeto.esfera_orgao }} · {{ projeto.url_base }}</p>
+<a class="voltar" href="{% url 'projetos:lista' %}">Voltar para Projetos</a>
+<div class="cabecalho">
+  <div>
+    <h1>{{ projeto.nome }}</h1>
+    <dl class="meta">
+      <div><dt>Órgão</dt><dd>{{ projeto.esfera_orgao }}</dd></div>
+      <div><dt>URL base</dt><dd>{{ projeto.url_base }}</dd></div>
+      <div><dt>Cadastrado em</dt><dd>{{ projeto.data_criacao|date:"d/m/Y" }}</dd></div>
+    </dl>
+  </div>
+  <div class="acoes">
+    {% if pode_executar_auditoria and paginas %}<a class="botao botao-primario" href="{% url 'auditorias:nova' %}?projeto={{ projeto.pk }}">Iniciar auditoria</a>{% endif %}
+    {% if pode_editar_projeto %}<a class="botao" href="{% url 'projetos:editar' projeto.pk %}">Editar projeto</a>{% endif %}
+  </div>
+</div>
 {% if projeto.descricao %}<p>{{ projeto.descricao }}</p>{% endif %}
-<section class="cartao" aria-labelledby="titulo-paginas">
-  <h2 id="titulo-paginas">Páginas a auditar</h2>
-  {% with paginas=projeto.listar_paginas_mapeadas %}
-  {% if paginas %}
-  <table>
-    <caption class="visualmente-oculto">Páginas do projeto</caption>
-    <thead><tr><th scope="col">Nome da rota</th><th scope="col">URL</th></tr></thead>
-    <tbody>{% for pg in paginas %}<tr><th scope="row">{{ pg.nome_rota }}</th><td>{{ pg.url }}</td></tr>{% endfor %}</tbody>
-  </table>
-  {% else %}<p>Nenhuma página cadastrada.</p>{% endif %}
-  {% endwith %}
-</section>
-{% if pode_editar_projeto %}
-<form method="post" class="cartao" novalidate aria-labelledby="titulo-nova-pagina">
-  <h2 id="titulo-nova-pagina">Adicionar página</h2>
-  {% csrf_token %}
-  {% include "_form_erros.html" %}
-  {{ form.as_div }}
-  <button type="submit" class="botao botao-primario">Adicionar página</button>
-</form>
-{% endif %}
-{% if pode_executar_auditoria and projeto.paginas.exists %}<p><a class="botao" href="{% url 'auditorias:nova' %}?projeto={{ projeto.pk }}">Iniciar auditoria deste projeto</a></p>{% endif %}
+
+<div class="grade-2">
+  <section class="bloco" aria-labelledby="titulo-paginas">
+    <h2 id="titulo-paginas">Páginas a auditar ({{ paginas|length }})</h2>
+    {% if paginas %}
+    <div class="tabela-rolagem">
+    <table class="tabela-cartoes">
+      <caption class="visualmente-oculto">Páginas do projeto</caption>
+      <thead><tr><th scope="col">Página</th><th scope="col">URL</th>{% if pode_editar_projeto %}<th scope="col">Ações</th>{% endif %}</tr></thead>
+      <tbody>{% for pg in paginas %}
+        <tr>
+          <th scope="row">{{ pg.nome_rota }}{% if pg.n_auditorias %}<br><span class="url">Em {{ pg.n_auditorias }} auditoria{{ pg.n_auditorias|pluralize }}</span>{% endif %}</th>
+          <td data-rotulo="URL" class="url">{{ pg.url }}</td>
+          {% if pode_editar_projeto %}
+          <td><div class="acoes">
+            <a href="{% url 'projetos:editar_pagina' projeto.pk pg.pk %}">Editar<span class="visualmente-oculto"> {{ pg.nome_rota }}</span></a>
+            {% if not pg.n_auditorias %}<form method="post" action="{% url 'projetos:remover_pagina' projeto.pk pg.pk %}">{% csrf_token %}<button type="submit" class="botao botao-texto botao-pequeno">Remover<span class="visualmente-oculto"> {{ pg.nome_rota }}</span></button></form>{% endif %}
+          </div></td>
+          {% endif %}
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="vazio">Nenhuma página cadastrada. {% if pode_editar_projeto %}Adicione a primeira ao lado para poder iniciar uma auditoria.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  <div>
+    {% if pode_editar_projeto %}
+    <form method="post" class="bloco formulario" novalidate aria-labelledby="titulo-nova-pagina">
+      <h2 id="titulo-nova-pagina">Adicionar página</h2>
+      {% csrf_token %}
+      {% include "_form_erros.html" %}
+      {{ form.as_div }}
+      <div><button type="submit" class="botao botao-primario">Adicionar página</button></div>
+    </form>
+    {% endif %}
+    <section class="bloco" aria-labelledby="titulo-aud-projeto">
+      <h2 id="titulo-aud-projeto">Auditorias recentes</h2>
+      {% if auditorias %}
+      <ul class="evidencias-lista">
+        {% for a in auditorias %}<li><a href="{% if a.concluida %}{% url 'relatorios:consulta' a.pk %}{% else %}{% url 'auditorias:checklist' a.pk %}{% endif %}">Auditoria #{{ a.pk }}</a>, {{ a.get_status_display|lower }}, iniciada em {{ a.data_inicio|date:"d/m/Y" }}</li>{% endfor %}
+      </ul>
+      {% else %}<p>Nenhuma auditoria deste projeto.</p>{% endif %}
+    </section>
+    {% if pode_editar_projeto and projeto.pode_ser_removido %}
+    <form method="post" action="{% url 'projetos:remover' projeto.pk %}" class="bloco">
+      {% csrf_token %}
+      <h2>Remover projeto</h2>
+      <p>Disponível enquanto o projeto não tiver auditorias. As páginas cadastradas também serão removidas.</p>
+      <button type="submit" class="botao botao-perigo">Remover projeto</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

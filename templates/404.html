@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block titulo %}Página não encontrada{% endblock %}
+{% block corpo %}{% if user.is_authenticated %}{{ block.super }}{% else %}<main id="conteudo" class="principal"><h1>Página não encontrada</h1><p><a href="{% url 'contas:entrar' %}">Ir para a tela de entrada</a></p></main>{% endif %}{% endblock %}
+{% block conteudo %}
+<h1>Página não encontrada</h1>
+<p>O endereço não existe ou o item foi removido.</p>
+<p><a class="botao" href="{% url 'painel' %}">Voltar ao painel</a></p>
+{% endblock %}

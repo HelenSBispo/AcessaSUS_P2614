@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block titulo %}Acesso negado{% endblock %}
+{% block corpo %}{% if user.is_authenticated %}{{ block.super }}{% else %}<main id="conteudo" class="principal"><h1>Acesso negado</h1><p><a href="{% url 'contas:entrar' %}">Entrar</a></p></main>{% endif %}{% endblock %}
 {% block conteudo %}
 <h1>Acesso negado</h1>
-<p>Seu perfil não tem permissão para esta ação. Se acredita que isso é um erro, procure o administrador do sistema.</p>
-<p><a href="{% url 'painel' %}">Voltar ao painel</a></p>
+<p>Seu perfil ({{ perfil_usuario|default:"sem perfil" }}) não permite esta ação. Se você precisa dela, peça ao Gestor de TI para revisar seu perfil.</p>
+<p><a class="botao" href="{% url 'painel' %}">Voltar ao painel</a></p>
 {% endblock %}
