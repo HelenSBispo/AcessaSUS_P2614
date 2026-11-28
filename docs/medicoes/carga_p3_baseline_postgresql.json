@@ -1,0 +1,103 @@
+{
+  "data": "2026-11-28 20:35",
+  "ambiente": {
+    "python": "3.13.18",
+    "so": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "cpus": 2,
+    "base": "http://127.0.0.1:8001"
+  },
+  "get": {
+    "checklist": {
+      "requisicoes": 200,
+      "concorrencia": 50,
+      "sucesso": 200,
+      "media_s": 0.565,
+      "p95_s": 0.681,
+      "max_s": 0.698
+    },
+    "consulta": {
+      "requisicoes": 200,
+      "concorrencia": 50,
+      "sucesso": 200,
+      "media_s": 0.616,
+      "p95_s": 0.757,
+      "max_s": 0.773
+    }
+  },
+  "pdf_frio": [
+    {
+      "requisicoes": 1,
+      "concorrencia": 1,
+      "sucesso": 1,
+      "media_s": 1.035,
+      "p95_s": 1.035,
+      "max_s": 1.035
+    },
+    {
+      "requisicoes": 5,
+      "concorrencia": 5,
+      "sucesso": 5,
+      "media_s": 1.332,
+      "p95_s": 1.726,
+      "max_s": 1.726
+    },
+    {
+      "requisicoes": 10,
+      "concorrencia": 10,
+      "sucesso": 10,
+      "media_s": 1.282,
+      "p95_s": 2.104,
+      "max_s": 2.104
+    },
+    {
+      "requisicoes": 50,
+      "concorrencia": 50,
+      "sucesso": 50,
+      "media_s": 5.672,
+      "p95_s": 10.091,
+      "max_s": 10.375
+    }
+  ],
+  "pdf_quente": [
+    {
+      "requisicoes": 10,
+      "concorrencia": 1,
+      "sucesso": 10,
+      "media_s": 0.409,
+      "p95_s": 0.457,
+      "max_s": 0.457
+    },
+    {
+      "requisicoes": 10,
+      "concorrencia": 5,
+      "sucesso": 10,
+      "media_s": 0.978,
+      "p95_s": 1.24,
+      "max_s": 1.24
+    },
+    {
+      "requisicoes": 10,
+      "concorrencia": 10,
+      "sucesso": 10,
+      "media_s": 1.281,
+      "p95_s": 2.058,
+      "max_s": 2.058
+    },
+    {
+      "requisicoes": 50,
+      "concorrencia": 50,
+      "sucesso": 50,
+      "media_s": 5.588,
+      "p95_s": 10.287,
+      "max_s": 10.532
+    }
+  ],
+  "bloqueio_entre_workers": [
+    "senha inválida",
+    "senha inválida",
+    "senha inválida",
+    "senha inválida",
+    "senha inválida",
+    "senha inválida"
+  ]
+}

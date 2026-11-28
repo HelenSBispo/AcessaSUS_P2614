@@ -4,7 +4,7 @@ Procedimento definido no P1 v1.1, §9.2 (inspirado na WCAG-EM do W3C).
 
 | Etapa | Como | Critério |
 |---|---|---|
-| 1. Escopo | Login, painel, projetos, novo projeto, detalhe do projeto, nova auditoria, checklist, avaliar critério, consulta/relatório, relatório HTML | Todas as telas do MVP |
+| 1. Escopo | Todas as telas da v1.0.0, inclusive criar conta, usuários, minha conta, edição de projeto/página e o relatório HTML exportado | Todas as telas do produto |
 | 2. Automática | `pytest -m e2e` (axe-core, tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) na CI | 0 violações; falha bloqueia o merge |
 | 3. Teclado | Fluxo principal só com teclado | Todas as ações alcançáveis; foco visível |
 | 4. Leitor de tela | NVDA + Firefox | Rótulos, erros e severidade anunciados |
