@@ -180,3 +180,4 @@ def test_fluxo_principal_somente_com_teclado(page, live_server, dados_demo):
     assert contorno == "solid"  # foco visível (WCAG 2.4.7)
     page.keyboard.press("Enter")
     page.get_by_text(f"{criterio.codigo}: Conforme registrado.").wait_for()
+    
