@@ -65,7 +65,7 @@
       botaoToggle.setAttribute("aria-pressed", "false");
       botaoToggle.setAttribute(
         "aria-label",
-        `Alternar visibilidade de ${nomeCampo}`
+        `Mostrar senha (${nomeCampo})`
       );
       botaoToggle.textContent = "Mostrar";
 
@@ -76,8 +76,8 @@
         botaoToggle.setAttribute(
           "aria-label",
           mostrar
-            ? `Ocultar caracteres de ${nomeCampo}`
-            : `Mostrar caracteres de ${nomeCampo}`
+            ? `Ocultar senha (${nomeCampo})`
+            : `Mostrar senha (${nomeCampo})`
         );
         botaoToggle.textContent = mostrar ? "Ocultar" : "Mostrar";
       });
