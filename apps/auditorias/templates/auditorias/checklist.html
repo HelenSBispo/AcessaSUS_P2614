@@ -18,7 +18,7 @@
   </div>
 </div>
 
-<div class="bloco">
+<div class="bloco" role="status" aria-live="polite">
   <div class="progresso">
     <span class="texto"><strong>{{ feitos }} de {{ esperado }}</strong> avaliações registradas ({{ percentual }}%)</span>
     <div class="trilho" aria-hidden="true"><span style="width: {{ percentual }}%"></span></div>
@@ -28,7 +28,7 @@
 <nav aria-label="Páginas da auditoria" class="abas">
   <ul>{% for p in paginas %}<li><a href="?pagina={{ p.pk }}" {% if p.pk == pagina.pk %}aria-current="page"{% endif %}>{{ p.nome_rota }}<small>{{ p.n_feitos }} de {{ p.n_total }} avaliados</small></a></li>{% endfor %}</ul>
 </nav>
-<p class="subtitulo">Avaliando <strong>{{ pagina.nome_rota }}</strong>: <span class="url">{{ pagina.url }}</span></p>
+<p class="subtitulo" role="status" aria-live="polite">Avaliando <strong>{{ pagina.nome_rota }}</strong>: <span class="url">{{ pagina.url }}</span></p>
 
 {% for principio, criterios in grupos.items %}
 <section class="principio" aria-labelledby="principio-{{ forloop.counter }}">
