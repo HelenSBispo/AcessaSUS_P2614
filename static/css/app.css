@@ -202,15 +202,15 @@ td.numero, th.numero { text-align: right; }
 .paginacao ul { list-style: none; display: flex; gap: .4rem; padding: 0; margin: 0; }
 
 /* ---------- Checklist ---------- */
-.abas ul { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; margin: 0 0 1.25rem; }
-.abas a { display: flex; flex-direction: column; gap: .1rem; padding: .55rem .9rem; border: 2px solid var(--linha-forte); border-radius: var(--raio-controle); text-decoration: none; background: #fff; color: var(--tinta); font-weight: 700; }
+.abas ul { display: flex; flex-wrap: wrap; gap: .65rem; list-style: none; padding: 0; margin: 0 0 1.25rem; }
+.abas a { display: flex; flex-direction: column; gap: .15rem; min-height: 2.75rem; justify-content: center; padding: .55rem .9rem; border: 2px solid var(--linha-forte); border-radius: var(--raio-controle); text-decoration: none; background: #fff; color: var(--tinta); font-weight: 700; }
 .abas a small { font-weight: 400; color: var(--texto-suave); font-size: .9rem; }
 .abas a[aria-current="page"] { border-color: var(--acao); background: var(--acao-clara); }
 .principio { margin-bottom: 1.75rem; }
 .principio > h2 { display: flex; align-items: baseline; gap: .6rem; }
 .principio > h2 small { font-size: .95rem; font-weight: 400; color: var(--texto-suave); }
 .lista-criterios { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
-.criterio { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: .25rem 1rem; align-items: start; background: #fff; border: 1px solid var(--linha); border-left: 6px solid var(--linha-forte); border-radius: var(--raio-controle); padding: .9rem 1rem; }
+.criterio { scroll-margin-top: 1.5rem; display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: .25rem 1rem; align-items: start; background: #fff; border: 1px solid var(--linha); border-left: 6px solid var(--linha-forte); border-radius: var(--raio-controle); padding: .9rem 1rem; }
 .criterio.estado-CONFORME { border-left-color: var(--ok); }
 .criterio.estado-NAO_CONFORME { border-left-color: var(--alta); }
 .criterio.estado-NAO_APLICAVEL { border-left-color: var(--neutro); }
