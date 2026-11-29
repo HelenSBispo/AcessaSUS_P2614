@@ -14,8 +14,8 @@
   <div class="app">
     <header class="lateral"><div class="lateral-fixo">
       <a class="marca" href="{% url 'painel' %}">{% include "_marca.html" %}<span class="visualmente-oculto">, ir para o painel</span></a>
+      {% with nome=request.resolver_match.url_name app=request.resolver_match.app_name %}
       <nav class="menu" aria-label="Menu principal">
-        {% with nome=request.resolver_match.url_name app=request.resolver_match.app_name %}
         <ul>
           <li><a href="{% url 'painel' %}" {% if nome == 'painel' %}aria-current="page"{% endif %}>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z" fill="currentColor"/></svg>Painel</a></li>
@@ -26,16 +26,16 @@
           {% if pode_gerenciar_usuarios %}<li><a href="{% url 'contas:usuarios' %}" {% if nome == 'usuarios' or nome == 'alterar_usuario' %}aria-current="page"{% endif %}>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Usuários{% if n_cadastros_pendentes %}<span class="contador">{{ n_cadastros_pendentes }}<span class="visualmente-oculto"> cadastros aguardando aprovação</span></span>{% endif %}</a></li>{% endif %}
         </ul>
-        {% endwith %}
       </nav>
       <div class="conta">
         <span class="nome">{{ user.get_full_name|default:user.username }}</span>
         <span class="papel">{{ perfil_usuario|default:"Sem perfil" }}</span>
         <div class="conta-acoes">
-          <a href="{% url 'contas:minha_conta' %}">Minha conta</a>
+          <a href="{% url 'contas:minha_conta' %}" {% if nome == 'minha_conta' %}aria-current="page"{% endif %}>Minha conta</a>
           <form method="post" action="{% url 'contas:sair' %}">{% csrf_token %}<button type="submit" class="link-sair">Sair</button></form>
         </div>
       </div>
+      {% endwith %}
     </div></header>
     <main id="conteudo" class="principal" tabindex="-1">
       {% include "_mensagens.html" %}
