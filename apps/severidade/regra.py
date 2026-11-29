@@ -51,3 +51,10 @@ def calcular_severidade(impacto: str, alcance: str) -> Severidade:
     if piso and ORDEM_NIVEL[piso] > ORDEM_NIVEL[nivel]:
         nivel = piso
     return Severidade(pontuacao=pontuacao, nivel=nivel)
+
+
+def matriz_de_severidade() -> list[tuple[str, list[tuple[str, Severidade]]]]:
+    """Todas as 12 combinações, do impacto mais alto ao mais baixo (exibição na tela de avaliação)."""
+    impactos = sorted(PESO_IMPACTO, key=PESO_IMPACTO.get, reverse=True)
+    alcances = sorted(PESO_ALCANCE, key=PESO_ALCANCE.get)
+    return [(i, [(a, calcular_severidade(i, a)) for a in alcances]) for i in impactos]

@@ -1,0 +1,6 @@
+# Proxy reverso com TLS para a demonstração (DT-02). "tls internal" usa a CA local do Caddy.
+localhost {
+	tls internal
+	encode gzip
+	reverse_proxy web:8000
+}

@@ -1,0 +1,8 @@
+{% extends "base_publica.html" %}
+{% block titulo %}Cadastro enviado{% endblock %}
+{% block conteudo %}
+<h1>Cadastro enviado</h1>
+<p role="status">Recebemos seus dados. O Gestor de TI vai analisar o pedido e definir o seu perfil de acesso.</p>
+<p>Quando o cadastro for aprovado, entre com o e-mail e a senha que você acabou de criar.</p>
+<p><a class="botao botao-primario" href="{% url 'contas:entrar' %}">Ir para Entrar</a></p>
+{% endblock %}

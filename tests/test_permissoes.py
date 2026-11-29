@@ -44,6 +44,17 @@ CASOS = [
     ),
     ("UC-02 concluir", "post", lambda a: reverse("auditorias:concluir", args=[a.pk]), PERMITIDO, NEGADO, LOGIN),
     ("UC-04 consultar NCs", "get", lambda a: reverse("relatorios:consulta", args=[a.pk]), PERMITIDO, PERMITIDO, LOGIN),
+    ("UC-01 editar projeto", "get", lambda a: reverse("projetos:editar", args=[a.projeto.pk]), PERMITIDO, NEGADO, LOGIN),
+    (
+        "UC-01 editar página",
+        "get",
+        lambda a: reverse("projetos:editar_pagina", args=[a.projeto.pk, a.paginas.first().pk]),
+        PERMITIDO,
+        NEGADO,
+        LOGIN,
+    ),
+    ("UC-07 gerenciar usuários", "get", lambda a: reverse("contas:usuarios"), NEGADO, PERMITIDO, LOGIN),
+    ("RF006 minha conta", "get", lambda a: reverse("contas:minha_conta"), PERMITIDO, PERMITIDO, LOGIN),
 ]
 
 

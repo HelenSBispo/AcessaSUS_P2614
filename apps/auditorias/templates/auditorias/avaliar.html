@@ -1,28 +1,72 @@
 {% extends "base.html" %}{% load static %}
 {% block titulo %}Avaliar {{ criterio.codigo }}{% endblock %}
 {% block conteudo %}
-<p><a href="{% url 'auditorias:checklist' auditoria.pk %}?pagina={{ pagina.pk }}">Voltar ao checklist</a></p>
-<h1>{{ criterio.codigo }} — {{ criterio.titulo }}</h1>
-<p class="sub">{{ criterio.referencias_normativas }} (nível {{ criterio.nivel_exigido }}) · Página: {{ pagina.nome_rota }} ({{ pagina.url }})</p>
-<p class="dica">{{ criterio.orientacao_verificacao }}</p>
-<form method="post" enctype="multipart/form-data" class="cartao" novalidate>
+<a class="voltar" href="{% url 'auditorias:checklist' auditoria.pk %}?pagina={{ pagina.pk }}#criterio-{{ criterio.pk }}">Voltar ao checklist</a>
+<div class="cabecalho"><div>
+  <h1>{{ criterio.codigo }}: {{ criterio.titulo }}</h1>
+  <dl class="meta">
+    <div><dt>Referência</dt><dd>{{ criterio.referencias_normativas }}, nível {{ criterio.nivel_exigido }}</dd></div>
+    <div><dt>Página</dt><dd>{{ pagina.nome_rota }}</dd></div>
+    <div><dt>URL</dt><dd>{{ pagina.url }}</dd></div>
+  </dl>
+</div></div>
+<p class="nota"><strong>Como verificar.</strong> {{ criterio.orientacao_verificacao }}</p>
+
+<form method="post" enctype="multipart/form-data" class="bloco formulario" novalidate id="form-avaliacao">
   {% csrf_token %}
   {% include "_form_erros.html" %}
-  {{ form.status.as_field_group }}
-  {{ form.justificativa.as_field_group }}
-  <fieldset class="painel-nc">
-    <legend>Não conformidade (preencha se o resultado for Não Conforme)</legend>
+  <div class="opcoes-resultado">{{ form.status.as_field_group }}</div>
+  <div id="bloco-justificativa">{{ form.justificativa.as_field_group }}</div>
+
+  <fieldset class="secao-form" id="bloco-nc">
+    <legend>Não conformidade</legend>
+    <p class="helptext">Preencha esta parte quando o resultado for Não Conforme.</p>
     {{ form.descricao.as_field_group }}
-    <div class="linha">
-      <div>{{ form.impacto.as_field_group }}</div>
-      <div>{{ form.alcance.as_field_group }}</div>
+
+    <div class="severidade-painel">
+      <div class="linha-campos">
+        {{ form.impacto.as_field_group }}
+        {{ form.alcance.as_field_group }}
+      </div>
+      <div class="resultado-severidade" id="previa-severidade" role="status" aria-live="polite">
+        {% if nc %}<p>Severidade registrada</p><span class="nivel">{{ nc.get_nivel_severidade_display }}</span><p>Pontuação {{ nc.pontuacao_severidade }} ({{ nc.impacto_curto }} × {{ nc.alcance_curto }})</p>
+        {% else %}<p>Severidade calculada</p><span class="nivel">Aguardando impacto e alcance</span><p>Escolha os dois para ver o resultado.</p>{% endif %}
+      </div>
     </div>
-    <p id="previa-severidade" class="nota" role="status" aria-live="polite">{% if nc %}Severidade atual: {{ nc.get_nivel_severidade_display }} (pontuação {{ nc.pontuacao_severidade }}).{% endif %}</p>
-    <fieldset>
-      <legend>Evidências (pelo menos uma; a observação textual é suficiente)</legend>
-      {% if nc and nc.evidencias.all %}
-        <p>Evidências já registradas:</p>
-        <ul>{% for e in nc.evidencias.all %}<li>{{ e }}</li>{% endfor %}</ul>
+
+    <details class="secao-form">
+      <summary><strong>Como a severidade é calculada</strong></summary>
+      <p class="legenda-regra">Pontuação = peso do impacto × peso do alcance. Faixas: 1 a 3 Baixa, 4 a 6 Média, 8 a 12 Alta. Impacto Alto resulta em no mínimo Média e impacto Crítico sempre resulta em Alta. Método de priorização da equipe (RN03), não definido pelas normas.</p>
+      <div class="tabela-rolagem">
+      <table class="matriz" id="matriz-severidade">
+        <caption class="visualmente-oculto">Severidade para cada combinação de impacto e alcance</caption>
+        <thead><tr><td></td>{% for k, r in alcances_rotulos %}<th scope="col">{{ r }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for impacto, rotulo, linha in matriz %}
+          <tr><th scope="row">{{ rotulo }}</th>{% for alcance, s, nome in linha %}<td class="n-{{ s.nivel }}{% if impacto == impacto_atual and alcance == alcance_atual %} atual{% endif %}" data-impacto="{{ impacto }}" data-alcance="{{ alcance }}">{{ nome }} {{ s.pontuacao }}</td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </details>
+
+    <fieldset class="secao-form">
+      <legend>Evidências</legend>
+      <p class="helptext">Registre pelo menos uma. A observação textual sozinha já atende à regra (RN02).</p>
+      {% if evidencias %}
+      <ul class="evidencias-atuais" aria-label="Evidências já registradas">
+        {% for e in evidencias %}
+        <li>
+          <div>
+            <span class="tipo">{{ e.get_tipo_display }}</span>
+            {% if e.eh_captura %}<img class="miniatura" src="{% url 'auditorias:evidencia_arquivo' e.pk %}" alt="Captura de tela anexada a {{ criterio.codigo }} em {{ pagina.nome_rota }}" loading="lazy">
+            {% elif e.tipo == 'TRECHO_CODIGO' %}<pre class="codigo-evidencia">{{ e.conteudo }}</pre>
+            {% else %}<p class="sem-margem">{{ e.conteudo }}</p>{% endif %}
+          </div>
+          {% if evidencias|length > 1 %}<button type="submit" form="remover-ev-{{ e.pk }}" class="botao botao-texto botao-pequeno">Remover<span class="visualmente-oculto"> evidência {{ forloop.counter }}</span></button>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
       {% endif %}
       {{ form.observacao.as_field_group }}
       {{ form.trecho_codigo.as_field_group }}
@@ -30,8 +74,12 @@
       {{ form.captura.as_field_group }}
     </fieldset>
   </fieldset>
-  <button type="submit" class="botao botao-primario">Salvar avaliação</button>
-  <a class="botao" href="{% url 'auditorias:checklist' auditoria.pk %}?pagina={{ pagina.pk }}">Cancelar</a>
+
+  <div class="acoes">
+    <button type="submit" class="botao botao-primario">Salvar avaliação</button>
+    <a class="botao" href="{% url 'auditorias:checklist' auditoria.pk %}?pagina={{ pagina.pk }}">Cancelar</a>
+  </div>
 </form>
+{% for e in evidencias %}<form method="post" action="{% url 'auditorias:remover_evidencia' e.pk %}" id="remover-ev-{{ e.pk }}" hidden>{% csrf_token %}</form>{% endfor %}
 {% endblock %}
 {% block scripts %}<script src="{% static 'js/severidade.js' %}" data-url="{% url 'auditorias:severidade' %}" defer></script>{% endblock %}

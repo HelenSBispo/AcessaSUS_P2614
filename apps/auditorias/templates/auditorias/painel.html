@@ -1,38 +1,61 @@
 {% extends "base.html" %}
 {% block titulo %}Painel{% endblock %}
 {% block conteudo %}
-<h1>Painel</h1>
-<p class="sub">{% if perfil_usuario == "Gestor de TI" %}Todas as auditorias registradas.{% else %}Auditorias sob sua responsabilidade.{% endif %}</p>
-<ul class="indicadores">
-  <li><strong>{{ n_projetos }}</strong> projetos cadastrados</li>
-  <li><strong>{{ n_andamento }}</strong> auditorias em andamento</li>
-  <li><strong>{{ n_concluidas }}</strong> auditorias concluídas</li>
-  <li><strong>{{ n_ncs }}</strong> não conformidades registradas</li>
-</ul>
-<section class="cartao" aria-labelledby="titulo-auditorias">
-  <div class="cabecalho-secao">
-    <h2 id="titulo-auditorias">Auditorias</h2>
-    {% if pode_executar_auditoria %}<a class="botao botao-primario" href="{% url 'auditorias:nova' %}">Nova auditoria</a>{% endif %}
+<div class="cabecalho">
+  <div>
+    <h1>Olá, {{ user.first_name|default:user.username }}</h1>
+    <p class="subtitulo">{% if perfil_usuario == "Gestor de TI" %}Você vê todas as auditorias registradas na plataforma.{% else %}Estas são as auditorias sob sua responsabilidade.{% endif %}</p>
   </div>
-  {% if auditorias %}
-  <table>
+  {% if pode_executar_auditoria %}<div class="acoes"><a class="botao botao-primario" href="{% url 'auditorias:nova' %}">Nova auditoria</a></div>{% endif %}
+</div>
+
+{% if n_cadastros_pendentes %}
+<p class="nota" role="status"><strong>{{ n_cadastros_pendentes }} cadastro{{ n_cadastros_pendentes|pluralize }} aguardando aprovação.</strong> <a href="{% url 'contas:usuarios' %}">Analisar cadastros</a></p>
+{% endif %}
+
+<ul class="indicadores" aria-label="Resumo">
+  <li><span class="valor">{{ n_projetos }}</span><span class="rotulo">projeto{{ n_projetos|pluralize }} cadastrado{{ n_projetos|pluralize }}</span></li>
+  <li><span class="valor">{{ n_andamento }}</span><span class="rotulo">auditoria{{ n_andamento|pluralize }} em andamento</span></li>
+  <li><span class="valor">{{ n_concluidas }}</span><span class="rotulo">auditoria{{ n_concluidas|pluralize }} concluída{{ n_concluidas|pluralize }}</span></li>
+  <li{% if n_ncs %} class="destaque"{% endif %}><span class="valor">{{ n_ncs }}</span><span class="rotulo">não conformidade{{ n_ncs|pluralize:"s" }} registrada{{ n_ncs|pluralize }}</span></li>
+</ul>
+
+<section class="bloco" aria-labelledby="titulo-auditorias">
+  <div class="bloco-cabecalho">
+    <h2 id="titulo-auditorias">Auditorias</h2>
+    <form method="get" class="busca" aria-label="Filtrar auditorias">
+      <label for="f-situacao" class="visualmente-oculto">Situação</label>
+      <select id="f-situacao" name="situacao">
+        <option value="">Todas as situações</option>
+        {% for v, r in situacoes %}<option value="{{ v }}" {% if filtro_situacao == v %}selected{% endif %}>{{ r }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="botao botao-pequeno">Filtrar</button>
+    </form>
+  </div>
+  {% if pagina.object_list %}
+  <div class="tabela-rolagem">
+  <table class="tabela-cartoes">
     <caption class="visualmente-oculto">Auditorias com situação, progresso e não conformidades por severidade</caption>
-    <thead><tr><th scope="col">Projeto</th><th scope="col">Base normativa</th><th scope="col">Situação</th><th scope="col">Progresso</th><th scope="col">Não conformidades</th><th scope="col">Ação</th></tr></thead>
+    <thead><tr><th scope="col">Projeto</th><th scope="col">Situação</th><th scope="col">Progresso</th><th scope="col">Não conformidades</th><th scope="col">Ação</th></tr></thead>
     <tbody>
-    {% for a in auditorias %}
+    {% for a in pagina %}
       <tr>
-        <th scope="row">{{ a.projeto.nome }}</th>
-        <td>v{{ a.base.versao }}</td>
-        <td><span class="selo {% if a.concluida %}selo-ok{% else %}selo-andamento{% endif %}">{{ a.get_status_display }}</span></td>
-        <td>{{ a.n_resultados }} de {{ a.n_esperado }} avaliações</td>
-        <td>{% if a.n_alta %}<span class="selo selo-alta">{{ a.n_alta }} Alta</span> {% endif %}{% if a.n_media %}<span class="selo selo-media">{{ a.n_media }} Média</span> {% endif %}{% if a.n_baixa %}<span class="selo selo-baixa">{{ a.n_baixa }} Baixa</span>{% endif %}{% if not a.n_alta and not a.n_media and not a.n_baixa %}—{% endif %}</td>
-        <td>{% if a.concluida %}<a href="{% url 'relatorios:consulta' a.pk %}">Ver relatório<span class="visualmente-oculto"> de {{ a.projeto.nome }}</span></a>{% else %}<a href="{% url 'auditorias:checklist' a.pk %}">{% if a.n_resultados %}Continuar{% else %}Iniciar{% endif %}<span class="visualmente-oculto"> auditoria de {{ a.projeto.nome }}</span></a>{% endif %}</td>
+        <th scope="row">{{ a.projeto.nome }}<br><span class="url">Checklist v{{ a.base.versao }}, iniciada em {{ a.data_inicio|date:"d/m/Y" }}</span></th>
+        <td data-rotulo="Situação"><span class="selo {% if a.concluida %}selo-ok{% else %}selo-andamento{% endif %}">{{ a.get_status_display }}</span></td>
+        <td data-rotulo="Progresso"><div class="progresso"><span class="texto">{{ a.n_resultados }} de {{ a.n_esperado }} avaliações</span><div class="trilho" aria-hidden="true"><span style="width: {{ a.percentual }}%"></span></div></div></td>
+        <td data-rotulo="Não conformidades"><div class="selos">{% if a.n_alta %}<span class="selo selo-alta">{{ a.n_alta }} Alta</span>{% endif %}{% if a.n_media %}<span class="selo selo-media">{{ a.n_media }} Média</span>{% endif %}{% if a.n_baixa %}<span class="selo selo-baixa">{{ a.n_baixa }} Baixa</span>{% endif %}{% if not a.n_alta and not a.n_media and not a.n_baixa %}Nenhuma{% endif %}</div></td>
+        <td>{% if a.concluida %}<a href="{% url 'relatorios:consulta' a.pk %}">Ver relatório<span class="visualmente-oculto"> de {{ a.projeto.nome }}</span></a>{% else %}<a href="{% url 'auditorias:checklist' a.pk %}">{% if a.n_resultados %}Continuar{% else %}Começar{% endif %}<span class="visualmente-oculto"> auditoria de {{ a.projeto.nome }}</span></a>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
+  {% include "_paginacao.html" %}
   {% else %}
-  <p>Nenhuma auditoria registrada ainda.</p>
+  <div class="vazio">
+    <p>{% if filtro_situacao %}Nenhuma auditoria nesta situação.{% else %}Nenhuma auditoria registrada ainda.{% endif %}</p>
+    {% if pode_executar_auditoria and not filtro_situacao %}<a class="botao botao-primario" href="{% url 'auditorias:nova' %}">Iniciar a primeira auditoria</a>{% endif %}
+  </div>
   {% endif %}
 </section>
 {% endblock %}

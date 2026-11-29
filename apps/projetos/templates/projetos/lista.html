@@ -1,17 +1,46 @@
 {% extends "base.html" %}
 {% block titulo %}Projetos{% endblock %}
 {% block conteudo %}
-<div class="cabecalho-secao">
-  <h1>Projetos e páginas</h1>
-  {% if pode_editar_projeto %}<a class="botao botao-primario" href="{% url 'projetos:novo' %}">Novo projeto</a>{% endif %}
+<div class="cabecalho">
+  <div>
+    <h1>Projetos e páginas</h1>
+    <p class="subtitulo">Cada projeto é um portal ou serviço do SUS; as páginas são as telas que entram na auditoria.</p>
+  </div>
+  {% if pode_editar_projeto %}<div class="acoes"><a class="botao botao-primario" href="{% url 'projetos:novo' %}">Cadastrar projeto</a></div>{% endif %}
 </div>
-{% if projetos %}
-<table>
-  <caption class="visualmente-oculto">Projetos cadastrados</caption>
-  <thead><tr><th scope="col">Projeto</th><th scope="col">Órgão/esfera</th><th scope="col">URL base</th><th scope="col">Páginas</th></tr></thead>
-  <tbody>{% for p in projetos %}
-    <tr><th scope="row"><a href="{% url 'projetos:detalhe' p.pk %}">{{ p.nome }}</a></th><td>{{ p.esfera_orgao }}</td><td>{{ p.url_base }}</td><td>{{ p.paginas.all|length }}</td></tr>
-  {% endfor %}</tbody>
-</table>
-{% else %}<p>Nenhum projeto cadastrado.</p>{% endif %}
+<section class="bloco" aria-labelledby="titulo-lista">
+  <div class="bloco-cabecalho">
+    <h2 id="titulo-lista">Projetos cadastrados</h2>
+    <form method="get" class="busca" role="search" aria-label="Buscar projetos">
+      <label for="busca-projeto" class="visualmente-oculto">Buscar por nome ou órgão</label>
+      <input type="search" id="busca-projeto" name="q" value="{{ busca }}" placeholder="Nome ou órgão">
+      <button type="submit" class="botao botao-pequeno">Buscar</button>
+    </form>
+  </div>
+  {% if projetos %}
+  <div class="tabela-rolagem">
+  <table class="tabela-cartoes">
+    <caption class="visualmente-oculto">Projetos cadastrados</caption>
+    <thead><tr><th scope="col">Projeto</th><th scope="col">Órgão responsável</th><th scope="col">URL base</th><th scope="col" class="numero">Páginas</th><th scope="col" class="numero">Auditorias</th></tr></thead>
+    <tbody>{% for p in projetos %}
+      <tr>
+        <th scope="row"><a href="{% url 'projetos:detalhe' p.pk %}">{{ p.nome }}</a></th>
+        <td data-rotulo="Órgão">{{ p.esfera_orgao }}</td>
+        <td data-rotulo="URL base" class="url">{{ p.url_base }}</td>
+        <td data-rotulo="Páginas" class="numero">{{ p.n_paginas }}</td>
+        <td data-rotulo="Auditorias" class="numero">{{ p.n_auditorias }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% include "_paginacao.html" with pagina=page_obj %}
+  {% elif busca %}
+  <p class="vazio">Nenhum projeto encontrado para “{{ busca }}”. <a href="{% url 'projetos:lista' %}">Ver todos</a>.</p>
+  {% else %}
+  <div class="vazio">
+    <p>Nenhum projeto cadastrado ainda.</p>
+    {% if pode_editar_projeto %}<a class="botao botao-primario" href="{% url 'projetos:novo' %}">Cadastrar o primeiro projeto</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
 {% endblock %}

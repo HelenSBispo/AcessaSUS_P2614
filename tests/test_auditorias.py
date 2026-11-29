@@ -1,6 +1,6 @@
 """RF002, RF003, RN01, RN02 — checklist, não conformidade e conclusão."""
 
-import io
+import os
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -118,7 +118,7 @@ def test_captura_invalida_e_rejeitada(cliente_auditor, auditoria, nome, conteudo
     assert not Evidencia.objects.exists()
 
 
-def test_trocar_para_conforme_descarta_nc_e_arquivos(auditoria, auditor):
+def test_trocar_para_conforme_descarta_nc_e_arquivos(auditoria, auditor, django_capture_on_commit_callbacks):
     c, p = auditoria.base.criterios.first(), auditoria.paginas.first()
     arquivo = SimpleUploadedFile("tela.png", PNG)
     registrar_avaliacao(
@@ -131,9 +131,10 @@ def test_trocar_para_conforme_descarta_nc_e_arquivos(auditoria, auditor):
         ),
     )
     caminho = Evidencia.objects.get().arquivo.path
-    registrar_avaliacao(auditoria, c, p, auditor, DadosAvaliacao(status="CONFORME"))
+    with django_capture_on_commit_callbacks(execute=True):  # arquivo só sai do disco após o commit (DT-06)
+        registrar_avaliacao(auditoria, c, p, auditor, DadosAvaliacao(status="CONFORME"))
     assert not NaoConformidade.objects.exists()
-    assert io.open is not None and not __import__("os").path.exists(caminho)
+    assert not os.path.exists(caminho)
 
 
 def _preencher(auditoria, auditor, exceto=0):

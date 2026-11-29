@@ -208,5 +208,24 @@ class Evidencia(models.Model):
             return f"Captura de tela: {self.arquivo.name.rsplit('/', 1)[-1]}"
         return f"{self.get_tipo_display()}: {self.conteudo[:80]}"
 
+    @property
+    def eh_captura(self) -> bool:
+        return self.tipo == self.CAPTURA and bool(self.arquivo)
+
+    @property
+    def nome_arquivo(self) -> str:
+        return self.arquivo.name.rsplit("/", 1)[-1] if self.arquivo else ""
+
+    def como_data_uri(self) -> str:
+        """Imagem embutida no relatório exportado (HTML autocontido e PDF), DT-03."""
+        import base64
+
+        if not self.eh_captura:
+            return ""
+        extensao = self.nome_arquivo.rsplit(".", 1)[-1].lower()
+        tipo = settings.EVIDENCIA_FORMATOS.get(extensao, "application/octet-stream")
+        with self.arquivo.open("rb") as f:
+            return f"data:{tipo};base64,{base64.b64encode(f.read()).decode('ascii')}"
+
     def descartar(self) -> None:
         self.delete()

@@ -55,7 +55,7 @@ def test_exportar_html_de_auditoria_concluida(cliente_gestor, auditoria_com_ncs)
     r = cliente_gestor.post(reverse("relatorios:exportar", args=[auditoria_com_ncs.pk, "html"]))
     assert r.status_code == 200 and r["Content-Type"].startswith("text/html")
     html = r.content.decode()
-    assert html.index("Falha") < html.index("Resultados de todos")
+    assert html.index("Falha") < html.index("Resultado de todos")
     assert Relatorio.objects.get().formato == "HTML"
 
 
@@ -74,7 +74,7 @@ def test_falha_na_geracao_nao_registra_emissao(cliente_gestor, auditoria_com_ncs
     def falhar(*a, **k):
         raise RuntimeError("falha simulada")
 
-    monkeypatch.setattr("apps.relatorios.views.gerar_pdf", falhar)
+    monkeypatch.setattr("apps.relatorios.geracao.gerar_pdf", falhar)
     r = cliente_gestor.post(reverse("relatorios:exportar", args=[auditoria_com_ncs.pk, "pdf"]))
     assert r.status_code == 302
     assert not Relatorio.objects.exists()

@@ -1,0 +1,23 @@
+{% extends "base_publica.html" %}
+{% block titulo %}Criar conta{% endblock %}
+{% block largura %}largo{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'contas:entrar' %}">Voltar para Entrar</a>
+<h1>Criar conta</h1>
+<p class="subtitulo">Informe seus dados e o perfil de que precisa. Sua conta fica inativa até o Gestor de TI aprovar o cadastro.</p>
+<form method="post" class="formulario" novalidate>
+  {% csrf_token %}
+  {% include "_form_erros.html" %}
+  <div class="linha-campos">
+    {{ form.first_name.as_field_group }}
+    {{ form.last_name.as_field_group }}
+  </div>
+  {{ form.email.as_field_group }}
+  {{ form.instituicao.as_field_group }}
+  {{ form.perfil.as_field_group }}
+  {{ form.password1.as_field_group }}
+  {{ form.password2.as_field_group }}
+  <div class="caixa-aceite">{{ form.aceite.errors }}<label for="{{ form.aceite.id_for_label }}">{{ form.aceite }} {{ form.aceite.label }}</label></div>
+  <button type="submit" class="botao botao-primario">Enviar cadastro</button>
+</form>
+{% endblock %}

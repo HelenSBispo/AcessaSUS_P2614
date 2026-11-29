@@ -1,10 +1,12 @@
 from collections import OrderedDict
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
@@ -13,10 +15,10 @@ from django.views.generic import TemplateView
 from apps.contas.perfis import GESTOR_TI, PermissaoMixin, negar, perfil_de, pode_ver_auditoria
 from apps.normas.models import CriterioNormativo
 from apps.projetos.models import Projeto
-from apps.severidade.regra import calcular_severidade
+from apps.severidade.regra import calcular_severidade, matriz_de_severidade
 
 from .forms import AvaliacaoForm, NovaAuditoriaForm
-from .models import Auditoria, NaoConformidade, ResultadoChecklist
+from .models import Auditoria, Evidencia, NaoConformidade, ResultadoChecklist
 from .servicos import concluir_auditoria, iniciar_auditoria, registrar_avaliacao
 
 ROTULO_NIVEL = dict(NaoConformidade.NIVEIS)
@@ -30,17 +32,26 @@ class PainelView(LoginRequiredMixin, TemplateView):
         usuario = self.request.user
         auditorias = Auditoria.objects.select_related("projeto", "base").annotate(
             n_resultados=Count("resultados", distinct=True),
+            n_paginas=Count("paginas", distinct=True),
+            n_criterios=Count("base__criterios", distinct=True),
             n_alta=Count("resultados", filter=Q(resultados__nao_conformidade__nivel_severidade="ALTA"), distinct=True),
             n_media=Count("resultados", filter=Q(resultados__nao_conformidade__nivel_severidade="MEDIA"), distinct=True),
             n_baixa=Count("resultados", filter=Q(resultados__nao_conformidade__nivel_severidade="BAIXA"), distinct=True),
         )
         if perfil_de(usuario) != GESTOR_TI and not usuario.is_superuser:
             auditorias = auditorias.filter(auditor=usuario)
-        auditorias = list(auditorias)
-        for a in auditorias:
-            a.n_esperado = a.total_esperado()
+        filtro = self.request.GET.get("situacao", "")
+        todas = list(auditorias)
+        for a in todas:
+            a.n_esperado = a.n_paginas * a.n_criterios
+            a.percentual = round(100 * a.n_resultados / a.n_esperado) if a.n_esperado else 0
+        visiveis = [a for a in todas if not filtro or a.status == filtro]
+        pagina = Paginator(visiveis, 10).get_page(self.request.GET.get("pagina"))
+        auditorias = todas
         ctx.update(
-            auditorias=auditorias,
+            pagina=pagina,
+            filtro_situacao=filtro,
+            situacoes=Auditoria.STATUS,
             n_projetos=Projeto.objects.count(),
             n_andamento=sum(1 for a in auditorias if not a.concluida),
             n_concluidas=sum(1 for a in auditorias if a.concluida),
@@ -99,9 +110,14 @@ class ChecklistView(PermissaoMixin, View):
         resultados = {(r.criterio_id, r.pagina_id): r for r in auditoria.resultados.select_related("nao_conformidade")}
         grupos: OrderedDict[str, list] = OrderedDict()
         rotulos = dict(CriterioNormativo.PRINCIPIOS)
-        for criterio in auditoria.base.criterios.all().order_by("principio", "codigo"):
+        ordem = {v: i for i, (v, _r) in enumerate(CriterioNormativo.PRINCIPIOS)}
+        criterios = sorted(auditoria.base.criterios.all(), key=lambda c: (ordem.get(c.principio, 9), c.codigo))
+        for criterio in criterios:
             criterio.resultado = resultados.get((criterio.pk, pagina.pk)) if pagina else None
             grupos.setdefault(rotulos.get(criterio.principio, criterio.principio), []).append(criterio)
+        for p in paginas:
+            p.n_feitos = sum(1 for (_c, pid) in resultados if pid == p.pk)
+            p.n_total = len(criterios)
         return render(
             request,
             self.template_name,
@@ -111,7 +127,8 @@ class ChecklistView(PermissaoMixin, View):
                 "pagina": pagina,
                 "grupos": grupos,
                 "feitos": len(resultados),
-                "esperado": auditoria.total_esperado(),
+                "esperado": len(criterios) * len(paginas),
+                "percentual": round(100 * len(resultados) / (len(criterios) * len(paginas))) if criterios and paginas else 0,
                 "pode_editar": auditoria.auditor_id == request.user.pk and not auditoria.concluida,
             },
         )
@@ -167,6 +184,9 @@ class AvaliarView(PermissaoMixin, View):
         return self._render(request, auditoria, criterio, pagina, nc, form, status=400)
 
     def _render(self, request, auditoria, criterio, pagina, nc, form, status=200):
+        rotulo_impacto = {k: v.split(" — ")[0] for k, v in NaoConformidade.IMPACTOS}
+        rotulo_alcance = {k: v.split(" — ")[0] for k, v in NaoConformidade.ALCANCES}
+        matriz = [(i, rotulo_impacto[i], [(a, s, ROTULO_NIVEL[s.nivel]) for a, s in linha]) for i, linha in matriz_de_severidade()]
         return render(
             request,
             self.template_name,
@@ -176,6 +196,11 @@ class AvaliarView(PermissaoMixin, View):
                 "pagina": pagina,
                 "nc": nc,
                 "form": form,
+                "evidencias": list(nc.evidencias.all()) if nc else [],
+                "matriz": matriz,
+                "alcances_rotulos": [(k, rotulo_alcance[k]) for k, _ in NaoConformidade.ALCANCES],
+                "impacto_atual": form["impacto"].value() or "",
+                "alcance_atual": form["alcance"].value() or "",
             },
             status=status,
         )
@@ -189,6 +214,9 @@ class ConcluirView(PermissaoMixin, View):
         pendencias = concluir_auditoria(auditoria)
         if pendencias:
             return render(request, "auditorias/pendencias.html", {"auditoria": auditoria, "pendencias": pendencias}, status=409)
+        from apps.relatorios.geracao import preparar_documentos  # evita dependência circular entre apps
+
+        preparar_documentos(auditoria, request.build_absolute_uri("/"))
         messages.success(request, "Auditoria concluída. O relatório já pode ser exportado.")
         return redirect("relatorios:consulta", pk=auditoria.pk)
 
@@ -204,3 +232,45 @@ class SeveridadePreviaView(PermissaoMixin, View):
         except ValueError:
             return JsonResponse({"erro": "Informe impacto e alcance."}, status=400)
         return JsonResponse({"pontuacao": s.pontuacao, "nivel": s.nivel, "rotulo": ROTULO_NIVEL[s.nivel]})
+
+
+class EvidenciaArquivoView(PermissaoMixin, View):
+    """Serve a captura de tela só a quem pode ver a auditoria (DT-03, ADR-03 revisado)."""
+
+    acao_requerida = "auditoria.consultar"
+
+    def get(self, request, pk):
+        evidencia = get_object_or_404(
+            Evidencia.objects.select_related("nao_conformidade__resultado__auditoria"), pk=pk, tipo=Evidencia.CAPTURA
+        )
+        auditoria = evidencia.nao_conformidade.resultado.auditoria
+        if not pode_ver_auditoria(request.user, auditoria):
+            negar(request.user, "auditoria.consultar")
+        if not evidencia.arquivo or not evidencia.arquivo.storage.exists(evidencia.arquivo.name):
+            raise Http404("Arquivo da evidência não encontrado.")
+        extensao = evidencia.nome_arquivo.rsplit(".", 1)[-1].lower()
+        resposta = FileResponse(evidencia.arquivo.open("rb"), content_type=settings.EVIDENCIA_FORMATOS.get(extensao))
+        resposta["Content-Disposition"] = f'inline; filename="{evidencia.nome_arquivo}"'
+        resposta["X-Content-Type-Options"] = "nosniff"
+        resposta["Cache-Control"] = "private, max-age=300"
+        return resposta
+
+
+class EvidenciaRemoverView(PermissaoMixin, View):
+    """Remove uma evidência mantendo a RN02 (a não conformidade precisa de ao menos uma)."""
+
+    acao_requerida = "auditoria.executar"
+
+    def post(self, request, pk):
+        evidencia = get_object_or_404(Evidencia.objects.select_related("nao_conformidade__resultado"), pk=pk)
+        resultado = evidencia.nao_conformidade.resultado
+        auditoria = _auditoria_executavel(request, resultado.auditoria_id)
+        destino = reverse("auditorias:avaliar", args=[auditoria.pk, resultado.criterio_id, resultado.pagina_id])
+        if auditoria.concluida:
+            messages.error(request, "A auditoria já foi concluída e não pode ser alterada.")
+        elif evidencia.nao_conformidade.evidencias.count() <= 1:
+            messages.error(request, "Esta é a única evidência da não conformidade. Registre outra antes de remover esta (RN02).")
+        else:
+            evidencia.delete()
+            messages.success(request, "Evidência removida.")
+        return redirect(destino)

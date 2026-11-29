@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Editar página{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'projetos:detalhe' pagina.projeto_id %}">Voltar para {{ pagina.projeto.nome }}</a>
+<div class="cabecalho"><div>
+  <h1>Editar página {{ pagina.nome_rota }}</h1>
+  {% if pagina.em_uso %}<p class="subtitulo">Esta página já faz parte de uma auditoria: o nome pode mudar, a URL não.</p>{% endif %}
+</div></div>
+<form method="post" class="bloco formulario" novalidate>
+  {% csrf_token %}
+  {% include "_form_erros.html" %}
+  {{ form.as_div }}
+  <div class="acoes"><button type="submit" class="botao botao-primario">Salvar página</button><a class="botao" href="{% url 'projetos:detalhe' pagina.projeto_id %}">Cancelar</a></div>
+</form>
+{% endblock %}

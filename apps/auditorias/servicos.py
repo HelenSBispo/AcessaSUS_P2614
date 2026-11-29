@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from django.core.exceptions import ValidationError
+from django.core.files.storage import default_storage
 from django.db import transaction
 
 from .models import Auditoria, Evidencia, NaoConformidade, ResultadoChecklist
@@ -43,7 +44,9 @@ def _validar_escopo(auditoria: Auditoria, criterio, pagina) -> None:
         raise ValidationError("A página não faz parte desta auditoria.")
 
 
-def _registrar_nao_conformidade(resultado: ResultadoChecklist, nc: NaoConformidade | None, dados: DadosAvaliacao) -> None:
+def _registrar_nao_conformidade(
+    resultado: ResultadoChecklist, nc: NaoConformidade | None, dados: DadosAvaliacao, arquivos_gravados: list[str]
+) -> None:
     """UC-03: descrição, parâmetros, evidências e verificação da RN02."""
     nc = nc or NaoConformidade(resultado=resultado)
     nc.definir_descricao(dados.descricao)
@@ -54,7 +57,9 @@ def _registrar_nao_conformidade(resultado: ResultadoChecklist, nc: NaoConformida
     nc.informar_parametros(dados.impacto, dados.alcance)
     nc.save()
     for tipo, conteudo, arquivo in dados.evidencias:
-        Evidencia.objects.create(nao_conformidade=nc, tipo=tipo, conteudo=conteudo or "", arquivo=arquivo or "")
+        evidencia = Evidencia.objects.create(nao_conformidade=nc, tipo=tipo, conteudo=conteudo or "", arquivo=arquivo or "")
+        if evidencia.arquivo:
+            arquivos_gravados.append(evidencia.arquivo.name)
     if not nc.verificar_completude():
         raise ValidationError("Registre ao menos uma evidência (a observação textual é suficiente — RN02).", code="evidencia")
 
@@ -66,17 +71,25 @@ def registrar_avaliacao(auditoria: Auditoria, criterio, pagina, usuario, dados: 
     transação; se a RN02 não for atendida, nada é gravado (ADR-02, R05).
     """
     _validar_escopo(auditoria, criterio, pagina)
-    with transaction.atomic():
-        resultado = ResultadoChecklist.objects.filter(auditoria=auditoria, criterio=criterio, pagina=pagina).first()
-        resultado = resultado or ResultadoChecklist(auditoria=auditoria, criterio=criterio, pagina=pagina)
-        resultado.registrar_avaliacao(dados.status, dados.justificativa)
-        resultado.registrado_por = usuario
-        resultado.save()
-        nc_existente = NaoConformidade.objects.filter(resultado=resultado).first()
-        if dados.status == ResultadoChecklist.NAO_CONFORME:
-            _registrar_nao_conformidade(resultado, nc_existente, dados)
-        elif nc_existente:
-            nc_existente.delete()  # evidências e arquivos removidos em cascata
+    arquivos_gravados: list[str] = []
+    try:
+        with transaction.atomic():
+            resultado = ResultadoChecklist.objects.filter(auditoria=auditoria, criterio=criterio, pagina=pagina).first()
+            resultado = resultado or ResultadoChecklist(auditoria=auditoria, criterio=criterio, pagina=pagina)
+            resultado.registrar_avaliacao(dados.status, dados.justificativa)
+            resultado.registrado_por = usuario
+            resultado.save()
+            nc_existente = NaoConformidade.objects.filter(resultado=resultado).first()
+            if dados.status == ResultadoChecklist.NAO_CONFORME:
+                _registrar_nao_conformidade(resultado, nc_existente, dados, arquivos_gravados)
+            elif nc_existente:
+                nc_existente.delete()  # evidências e arquivos removidos em cascata
+    except Exception:
+        # DT-06: o banco já foi desfeito pela transação; remove também os arquivos
+        # gravados no disco durante a tentativa, para não deixar evidências órfãs.
+        for nome in arquivos_gravados:
+            default_storage.delete(nome)
+        raise
     return resultado
 
 

@@ -1,13 +1,21 @@
 {% extends "base.html" %}
-{% block titulo %}Novo projeto{% endblock %}
+{% block titulo %}{% if object %}Editar projeto{% else %}Cadastrar projeto{% endif %}{% endblock %}
 {% block conteudo %}
-<h1>Novo projeto</h1>
-<p class="sub">Campos marcados como obrigatórios precisam ser preenchidos. Não use URLs com dados de pacientes (RN04).</p>
-<form method="post" class="cartao" novalidate>
+<a class="voltar" href="{% if object %}{% url 'projetos:detalhe' object.pk %}{% else %}{% url 'projetos:lista' %}{% endif %}">Voltar</a>
+<div class="cabecalho"><div>
+  <h1>{% if object %}Editar {{ object.nome }}{% else %}Cadastrar projeto{% endif %}</h1>
+  <p class="subtitulo">Todos os campos, exceto a descrição, são obrigatórios. Depois de salvar, adicione as páginas a auditar.</p>
+</div></div>
+<form method="post" class="bloco formulario" novalidate>
   {% csrf_token %}
   {% include "_form_erros.html" %}
-  {{ form.as_div }}
-  <button type="submit" class="botao botao-primario">Salvar projeto</button>
-  <a class="botao" href="{% url 'projetos:lista' %}">Cancelar</a>
+  {{ form.nome.as_field_group }}
+  {{ form.esfera_orgao.as_field_group }}
+  {{ form.url_base.as_field_group }}
+  {{ form.descricao.as_field_group }}
+  <div class="acoes">
+    <button type="submit" class="botao botao-primario">{% if object %}Salvar alterações{% else %}Salvar projeto{% endif %}</button>
+    <a class="botao" href="{% if object %}{% url 'projetos:detalhe' object.pk %}{% else %}{% url 'projetos:lista' %}{% endif %}">Cancelar</a>
+  </div>
 </form>
 {% endblock %}
