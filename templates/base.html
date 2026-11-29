@@ -43,35 +43,7 @@
     </main>
   </div>
   {% endblock %}
-  <script>
-    (() => {
-      const camposSenha = document.querySelectorAll('input[type="password"]');
-      if (!camposSenha.length) return;
-
-      camposSenha.forEach((input) => {
-        const aviso = document.createElement("p");
-        aviso.className = "aviso-caps";
-        aviso.setAttribute("role", "status");
-        aviso.setAttribute("aria-live", "polite");
-        aviso.hidden = true;
-        aviso.textContent = "Caps Lock ativado";
-
-        input.insertAdjacentElement("afterend", aviso);
-
-        function atualizar(event) {
-          if (typeof event.getModifierState !== "function") return;
-          aviso.hidden = !event.getModifierState("CapsLock");
-        }
-
-        input.addEventListener("keydown", atualizar);
-        input.addEventListener("keyup", atualizar);
-        input.addEventListener("focus", atualizar);
-        input.addEventListener("blur", () => {
-          aviso.hidden = true;
-        });
-      });
-    })();
-  </script>
+  {% include "_script_senha.html" %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

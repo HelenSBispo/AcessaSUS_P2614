@@ -1,0 +1,230 @@
+<script>
+  (() => {
+    const inputsSenha = Array.from(
+      document.querySelectorAll('input[type="password"], input[data-senha-campo="true"]')
+    );
+    if (!inputsSenha.length) return;
+
+    const idsConfirmacao = new Set(["id_password2", "id_new_password2"]);
+    const idsNovaSenha = new Set(["id_password1", "id_new_password1"]);
+
+    function adicionarIdDescribedBy(el, id) {
+      if (!el || !id) return;
+      const atual = (el.getAttribute("aria-describedby") || "")
+        .split(/\s+/)
+        .filter(Boolean);
+      if (!atual.includes(id)) {
+        atual.push(id);
+        el.setAttribute("aria-describedby", atual.join(" "));
+      }
+    }
+
+    function removerIdDescribedBy(el, id) {
+      if (!el || !id) return;
+      const atual = (el.getAttribute("aria-describedby") || "")
+        .split(/\s+/)
+        .filter((item) => item && item !== id);
+      if (atual.length) {
+        el.setAttribute("aria-describedby", atual.join(" "));
+      } else {
+        el.removeAttribute("aria-describedby");
+      }
+    }
+
+    function sincronizarIdDescribedBy(el, id, ativo) {
+      if (ativo) {
+        adicionarIdDescribedBy(el, id);
+      } else {
+        removerIdDescribedBy(el, id);
+      }
+    }
+
+    const campoConfirmacao =
+      inputsSenha.find((el) => idsConfirmacao.has(el.id)) || null;
+    const avaliadoresConfirmacao = [];
+
+    inputsSenha.forEach((input, idx) => {
+      if (input.dataset.senhaMelhorada === "1") return;
+      input.dataset.senhaMelhorada = "1";
+      input.dataset.senhaCampo = "true";
+
+      const baseId = input.id || `senha_${idx + 1}`;
+      const labelEl = input.id
+        ? document.querySelector(`label[for="${CSS.escape(input.id)}"]`)
+        : null;
+      const nomeCampo = labelEl ? labelEl.textContent.trim() : baseId;
+
+      const linha = document.createElement("div");
+      linha.className = "senha-linha";
+      input.parentNode.insertBefore(linha, input);
+      linha.appendChild(input);
+
+      const botaoToggle = document.createElement("button");
+      botaoToggle.type = "button";
+      botaoToggle.className = "botao botao-pequeno botao-mostrar-senha";
+      botaoToggle.setAttribute("aria-pressed", "false");
+      botaoToggle.setAttribute(
+        "aria-label",
+        `Mostrar senha (${nomeCampo})`
+      );
+      botaoToggle.textContent = "Mostrar";
+
+      botaoToggle.addEventListener("click", () => {
+        const mostrar = input.type === "password";
+        input.type = mostrar ? "text" : "password";
+        botaoToggle.setAttribute("aria-pressed", String(mostrar));
+        botaoToggle.setAttribute(
+          "aria-label",
+          mostrar
+            ? `Ocultar senha (${nomeCampo})`
+            : `Mostrar senha (${nomeCampo})`
+        );
+        botaoToggle.textContent = mostrar ? "Ocultar" : "Mostrar";
+      });
+
+      linha.appendChild(botaoToggle);
+
+      const idCaps = `${baseId}_caps_lock`;
+      const avisoCaps = document.createElement("p");
+      avisoCaps.id = idCaps;
+      avisoCaps.className = "aviso-caps";
+      avisoCaps.hidden = true;
+      avisoCaps.textContent = "Caps Lock ativado";
+      linha.insertAdjacentElement("afterend", avisoCaps);
+
+      function atualizarCaps(event) {
+        if (typeof event.getModifierState !== "function") return;
+        const ativo = event.getModifierState("CapsLock");
+        avisoCaps.hidden = !ativo;
+        sincronizarIdDescribedBy(input, idCaps, ativo);
+      }
+
+      input.addEventListener("keydown", atualizarCaps);
+      input.addEventListener("keyup", atualizarCaps);
+      input.addEventListener("focus", atualizarCaps);
+      input.addEventListener("blur", () => {
+        avisoCaps.hidden = true;
+        sincronizarIdDescribedBy(input, idCaps, false);
+      });
+
+      if (idsNovaSenha.has(input.id)) {
+        const idChecklist = `${baseId}_checklist`;
+        const idResumoLive = `${baseId}_checklist_live`;
+
+        const lista = document.createElement("ul");
+        lista.id = idChecklist;
+        lista.className = "checklist-senha";
+        lista.setAttribute("aria-label", "Requisitos da nova senha");
+
+        function criarItem(texto) {
+          const li = document.createElement("li");
+          const icone = document.createElement("span");
+          icone.setAttribute("aria-hidden", "true");
+          icone.textContent = "○";
+
+          const rotulo = document.createElement("span");
+          rotulo.textContent = texto;
+
+          const estadoSr = document.createElement("span");
+          estadoSr.className = "visualmente-oculto";
+          estadoSr.textContent = " (não atendido)";
+
+          li.append(icone, rotulo, estadoSr);
+          return {
+            li,
+            marcar(ok) {
+              li.classList.toggle("atendido", ok);
+              icone.textContent = ok ? "✓" : "○";
+              estadoSr.textContent = ok ? " (atendido)" : " (não atendido)";
+            },
+          };
+        }
+
+        const reqTamanho = criarItem("Mínimo de 8 caracteres");
+        const reqNaoNumerica = criarItem(
+          "Não pode ser composta apenas por números"
+        );
+        const reqCoincide = campoConfirmacao
+          ? criarItem("Coincide com a confirmação de senha")
+          : null;
+
+        lista.append(reqTamanho.li, reqNaoNumerica.li);
+        if (reqCoincide) {
+          lista.append(reqCoincide.li);
+        }
+
+        const resumoLive = document.createElement("p");
+        resumoLive.id = idResumoLive;
+        resumoLive.className = "visualmente-oculto";
+        resumoLive.setAttribute("aria-live", "polite");
+
+        avisoCaps.insertAdjacentElement("afterend", lista);
+        lista.insertAdjacentElement("afterend", resumoLive);
+
+        adicionarIdDescribedBy(input, idChecklist);
+
+        let timerLive = null;
+
+        function avaliarRequisitos() {
+          const valor = input.value || "";
+          const okTam = valor.length >= 8;
+          const okNum = valor.length > 0 && !/^\d+$/.test(valor);
+
+          reqTamanho.marcar(okTam);
+          reqNaoNumerica.marcar(okNum);
+
+          let total = 2;
+          let feitos = (okTam ? 1 : 0) + (okNum ? 1 : 0);
+
+          if (reqCoincide && campoConfirmacao) {
+            total = 3;
+            const conf = campoConfirmacao.value || "";
+            const okConf = conf.length > 0 && valor === conf;
+            reqCoincide.marcar(okConf);
+            if (okConf) feitos += 1;
+          }
+
+          window.clearTimeout(timerLive);
+          timerLive = window.setTimeout(() => {
+            resumoLive.textContent = valor.length
+              ? `Requisitos da senha: ${feitos} de ${total} atendidos.`
+              : "";
+          }, 500);
+        }
+
+        input.addEventListener("input", avaliarRequisitos);
+        if (campoConfirmacao) {
+          campoConfirmacao.addEventListener("input", avaliarRequisitos);
+        }
+        avaliadoresConfirmacao.push(avaliarRequisitos);
+        avaliarRequisitos();
+      }
+
+      if (idsConfirmacao.has(input.id)) {
+        const campoOrigem =
+          inputsSenha.find((el) => idsNovaSenha.has(el.id)) || null;
+        if (campoOrigem) {
+          const idErroConf = `${baseId}_erro_coincidencia`;
+          const msgConf = document.createElement("p");
+          msgConf.id = idErroConf;
+          msgConf.className = "aviso-campo-cliente";
+          msgConf.hidden = true;
+          msgConf.textContent = "As senhas não coincidem.";
+          avisoCaps.insertAdjacentElement("afterend", msgConf);
+
+          function validarCoincidencia() {
+            const conf = input.value || "";
+            const orig = campoOrigem.value || "";
+            const divergente = conf.length > 0 && conf !== orig;
+            msgConf.hidden = !divergente;
+            sincronizarIdDescribedBy(input, idErroConf, divergente);
+            avaliadoresConfirmacao.forEach((fn) => fn());
+          }
+
+          input.addEventListener("input", validarCoincidencia);
+          campoOrigem.addEventListener("input", validarCoincidencia);
+        }
+      }
+    });
+  })();
+</script>
