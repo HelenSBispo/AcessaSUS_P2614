@@ -13,8 +13,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 - **DT-07**: `scripts/backup.sh` e `scripts/restaurar.sh`.
 - **DT-02**: `docker-compose.https.yml` com Caddy (TLS local), `DJANGO_HTTPS` com redirecionamento, HSTS e cookies Secure.
 - Matriz de severidade (12 combinações) e prévia ao vivo na tela de avaliação; campos mostrados conforme o resultado escolhido.
+- Comando `medir_objetivos` (indicadores OBJ01 a, OBJ02, OBJ03 a direto do banco).
+- Eventos de domínio (`auditoria_concluida`, `severidade_recalculada`) mantêm `relatorios → auditorias` sem ciclo.
 - Ensaio de carga versionado (`docs/medicoes/carga_rnf003.py`) com resultados P3 × P4.
-- Testes: 124 de unidade/integração e 6 de navegador (antes: 64 + 2).
+- Testes: 125 de unidade/integração e 6 de navegador (antes: 64 + 2).
 
 ### Alterado
 - **RA-01 / ADR-05**: relatório de auditoria concluída gerado uma vez (após a conclusão ou na primeira exportação) e reutilizado; trava por auditoria evita gerações paralelas. p95 com 50 PDFs simultâneos: 10,3 s → 0,38 s.

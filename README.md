@@ -73,11 +73,13 @@ python manage.py recalcular_severidade --simular   # mostra o que mudaria
 python manage.py recalcular_severidade
 ```
 
+Indicadores dos objetivos OBJ01–OBJ03 (P1 §4.2.1): `python manage.py medir_objetivos`.
+
 ## Testes e qualidade
 
 ```bash
 ruff check . && ruff format --check .     # lint e formatação
-pytest -m "not e2e" --cov                 # unitários e integração (124 testes)
+pytest -m "not e2e" --cov                 # unitários e integração (125 testes)
 playwright install chromium && pytest -m e2e   # navegador: axe-core em 20 varreduras, teclado, cadastro→aprovação (6 testes)
 ```
 
