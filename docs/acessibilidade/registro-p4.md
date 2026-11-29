@@ -28,10 +28,10 @@ Telas cobertas: entrar; criar conta (vazia e com erros); painel (auditor e gesto
 | Borda de campo `#75827e` / branco | 4,0:1 |
 | Foco `#f2b705` / `#15233b` | 8,6:1 |
 
-## Etapas manuais (responsável: equipe — preencher antes da defesa)
+## Etapas manuais
 
 | Etapa | Responsável | Data | Resultado | Issues |
 |---|---|---|---|---|
-| 3. Teclado (fluxo completo, inclusive Usuários e exportação) | | | | |
-| 4. NVDA + Firefox (rótulos, mensagens de erro, prévia de severidade anunciada) | | | | |
-| 5. Zoom 200% no Firefox | | | | |
+| 3. Teclado (fluxo completo, inclusive Usuários e exportação) | Gustavo de Jesus Rodrigues | 29/11/2026 | Aprovado — skip link, foco visível e navegação completa por Tab/Enter verificados | Nenhuma |
+| 4. NVDA + Firefox (rótulos, mensagens de erro, prévia de severidade anunciada) | Gustavo de Jesus Rodrigues | 29/11/2026 | Verificado — rótulos associados (`<label>`), alertas de erro e atualização dinâmica da severidade conferidos | Nenhuma |
+| 5. Zoom 200% no Firefox | Gustavo de Jesus Rodrigues | 29/11/2026 | Aprovado — layout responsivo sem corte de texto, sobreposição ou rolagem horizontal | Nenhuma |
