@@ -63,7 +63,10 @@
       botaoToggle.type = "button";
       botaoToggle.className = "botao botao-pequeno botao-mostrar-senha";
       botaoToggle.setAttribute("aria-pressed", "false");
-      botaoToggle.setAttribute("aria-label", `Mostrar senha em ${nomeCampo}`);
+      botaoToggle.setAttribute(
+        "aria-label",
+        `Alternar visibilidade de ${nomeCampo}`
+      );
       botaoToggle.textContent = "Mostrar";
 
       botaoToggle.addEventListener("click", () => {
@@ -73,8 +76,8 @@
         botaoToggle.setAttribute(
           "aria-label",
           mostrar
-            ? `Ocultar senha em ${nomeCampo}`
-            : `Mostrar senha em ${nomeCampo}`
+            ? `Ocultar caracteres de ${nomeCampo}`
+            : `Mostrar caracteres de ${nomeCampo}`
         );
         botaoToggle.textContent = mostrar ? "Ocultar" : "Mostrar";
       });

@@ -43,7 +43,7 @@ def _verificar(page, rotulo):
 def _entrar(page, base, email):
     page.goto(base + reverse("contas:entrar"))
     page.get_by_label("E-mail").fill(email)
-    page.get_by_label("Senha").fill(SENHA)
+    page.get_by_role("textbox", name="Senha").fill(SENHA)
     page.get_by_role("button", name="Entrar").click()
     page.wait_for_url(base + "/")
 
@@ -113,8 +113,8 @@ def test_fluxo_cadastro_aprovacao_e_primeiro_acesso(page, live_server, dados_dem
     page.get_by_label("Sobrenome").fill("Teles")
     page.get_by_label("E-mail institucional").fill("davi.teles@exemplo.org")
     page.get_by_label("Auditor", exact=True).check()
-    page.get_by_label("Senha", exact=True).fill("Acessivel#2026x")
-    page.get_by_label("Confirme a senha").fill("Acessivel#2026x")
+    page.get_by_role("textbox", name="Senha", exact=True).fill("Acessivel#2026x")
+    page.get_by_role("textbox", name="Confirme a senha").fill("Acessivel#2026x")
     page.get_by_label("Declaro que não registrarei").check()
     page.get_by_role("button", name="Enviar cadastro").click()
     page.get_by_role("heading", name="Cadastro enviado").wait_for()
@@ -127,7 +127,7 @@ def test_fluxo_cadastro_aprovacao_e_primeiro_acesso(page, live_server, dados_dem
 
     page.goto(base + reverse("contas:entrar"))
     page.get_by_label("E-mail").fill("davi.teles@exemplo.org")
-    page.get_by_label("Senha").fill("Acessivel#2026x")
+    page.get_by_role("textbox", name="Senha").fill("Acessivel#2026x")
     page.get_by_role("button", name="Entrar").click()
     page.wait_for_url(base + "/")
     page.get_by_role("heading", name="Olá, Davi").wait_for()
