@@ -267,6 +267,15 @@ pre.codigo-evidencia { white-space: pre-wrap; overflow-wrap: anywhere; backgroun
 .credenciais-demo { margin-top: 1.25rem; font-size: .95rem; }
 .credenciais-demo summary { cursor: pointer; font-weight: 700; color: var(--acao-escura); }
 
+/* ---------- Acessibilidade em campos de senha ---------- */
+.senha-linha { display: flex; align-items: stretch; gap: .5rem; }
+.senha-linha > input[type="password"], .senha-linha > input[type="text"] { flex: 1 1 auto; min-width: 0; }
+.botao-mostrar-senha { flex: 0 0 auto; min-width: 6.25rem; }
+.checklist-senha { list-style: none; margin: .45rem 0 0; padding: .65rem .8rem; border: 1px solid var(--linha); border-radius: var(--raio-controle); background: var(--superficie); display: grid; gap: .3rem; font-size: .95rem; }
+.checklist-senha li { display: flex; align-items: center; gap: .45rem; color: var(--texto-suave); }
+.checklist-senha li.atendido { color: var(--ok); font-weight: 700; }
+.aviso-campo-cliente { margin: .35rem 0 0; font-size: .95rem; font-weight: 700; color: var(--alta); }
+
 /* ---------- Responsivo ---------- */
 @media (max-width: 60rem) {
   .app { grid-template-columns: 1fr; }
