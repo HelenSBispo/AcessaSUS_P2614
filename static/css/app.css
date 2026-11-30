@@ -121,6 +121,7 @@ main[id="conteudo"] { scroll-margin-top: 1.5rem; }
 .formulario > div, .formulario fieldset { margin: 0; }
 .formulario > button, .formulario .acoes { justify-self: start; }
 .campo { min-width: 0; }
+input[type="file"] { max-width: 100%; }
 .campo-com-erro { border-left: 4px solid var(--alta); padding-left: .75rem; }
 label, legend { display: block; font-weight: 700; color: var(--tinta); margin-bottom: .3rem; }
 input[type=text], input[type=email], input[type=password], input[type=url], input[type=search], select, textarea {
@@ -280,13 +281,13 @@ pre.codigo-evidencia { white-space: pre-wrap; overflow-wrap: anywhere; backgroun
 
 /* ---------- Responsivo ---------- */
 @media (max-width: 60rem) {
-  .app { grid-template-columns: 1fr; }
+  .app { grid-template-columns: minmax(0, 1fr); }
   .lateral-fixo { position: static; min-height: 0; max-height: none; padding: .75rem 1rem; }
   .marca { padding-bottom: .5rem; }
   .menu ul { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; padding-bottom: .25rem; }
   .conta { margin-top: .5rem; padding-top: .6rem; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; }
   .conta .papel { margin: 0; }
-  .grade-2, .severidade-painel { grid-template-columns: 1fr; }
+  .grade-2, .severidade-painel { grid-template-columns: minmax(0, 1fr); }
   .publica { grid-template-columns: 1fr; }
   .publica-lado { gap: 1.5rem; }
   .principios { display: none; }

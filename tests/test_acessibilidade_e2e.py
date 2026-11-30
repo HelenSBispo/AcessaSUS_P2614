@@ -84,6 +84,42 @@ def test_telas_do_auditor(page, live_server, dados_demo):
         _verificar(page, rotulo)
 
 
+@pytest.mark.parametrize("tela", ["painel", "checklist", "avaliacao", "consulta"])
+def test_reflow_a_320_px(page, live_server, dados_demo, tela):
+    """RNF002 — o conteúdo principal cabe na página, com rolagem local no menu."""
+    from apps.auditorias.models import Auditoria
+
+    page.set_viewport_size({"width": 320, "height": 800})
+    base = live_server.url
+    _entrar(page, base, "auditora@exemplo.org")
+    andamento = Auditoria.objects.get(status="EM_ANDAMENTO")
+    concluida = Auditoria.objects.get(status="CONCLUIDA")
+    criterio, pagina = andamento.base.criterios.first(), andamento.paginas.first()
+    caminhos = {
+        "painel": reverse("painel"),
+        "checklist": reverse("auditorias:checklist", args=[andamento.pk]),
+        "avaliacao": reverse("auditorias:avaliar", args=[andamento.pk, criterio.pk, pagina.pk]),
+        "consulta": reverse("relatorios:consulta", args=[concluida.pk]),
+    }
+    destino = base + caminhos[tela]
+    resposta = page.goto(destino)
+    assert resposta.ok and page.url == destino
+
+    principal = page.get_by_role("main")
+    assert principal.is_visible()
+    assert principal.get_by_role("heading", level=1).is_visible()
+    largura, viewport = page.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert viewport == 320
+    assert largura <= viewport, f"{tela}: página com {largura} px em viewport de {viewport} px"
+
+    assert page.locator(".menu ul").evaluate(
+        """menu => {
+            menu.scrollLeft = menu.scrollWidth;
+            return getComputedStyle(menu).overflowX === "auto" && menu.scrollLeft > 0;
+        }"""
+    ), f"{tela}: o menu deve manter a rolagem interna"
+
+
 def test_telas_do_gestor(page, live_server, dados_demo):
     from apps.auditorias.models import Auditoria
 
