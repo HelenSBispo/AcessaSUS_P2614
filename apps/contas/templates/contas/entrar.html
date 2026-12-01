@@ -8,6 +8,7 @@
   {% include "_form_erros.html" %}
   {{ form.username.as_field_group }}
   {{ form.password.as_field_group }}
+  <p><a href="{% url 'password_reset' %}">Esqueci minha senha</a></p>
   <input type="hidden" name="next" value="{{ next }}">
   <button type="submit" class="botao botao-primario botao-largo">Entrar</button>
 </form>
