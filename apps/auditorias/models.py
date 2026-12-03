@@ -29,6 +29,15 @@ class Auditoria(models.Model):
     status = models.CharField(max_length=20, choices=STATUS, default=EM_ANDAMENTO)
     data_inicio = models.DateTimeField(default=timezone.now)
     data_conclusao = models.DateTimeField(null=True, blank=True)
+    origem = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reauditorias",
+        verbose_name="auditoria anterior",
+        help_text="Preenchido quando esta auditoria é uma reauditoria.",
+    )
 
     class Meta:
         ordering = ["-data_inicio"]
@@ -153,12 +162,36 @@ class NaoConformidade(models.Model):
     nivel_severidade = models.CharField(max_length=5, choices=NIVEIS, editable=False)
     criado_em = models.DateTimeField(auto_now_add=True)
 
+    # Plano de correção: acompanhado depois da conclusão, sem alterar o achado nem o relatório (RN06).
+    ABERTA, EM_CORRECAO, CORRIGIDA, NAO_SERA_CORRIGIDA = "ABERTA", "EM_CORRECAO", "CORRIGIDA", "NAO_SERA_CORRIGIDA"
+    SITUACOES_CORRECAO = [
+        (ABERTA, "Aberta"),
+        (EM_CORRECAO, "Em correção"),
+        (CORRIGIDA, "Corrigida"),
+        (NAO_SERA_CORRIGIDA, "Não será corrigida"),
+    ]
+    PENDENTES = (ABERTA, EM_CORRECAO)
+    situacao_correcao = models.CharField("situação da correção", max_length=20, choices=SITUACOES_CORRECAO, default=ABERTA)
+    responsavel_correcao = models.CharField(
+        "responsável pela correção", max_length=150, blank=True, help_text="Pessoa ou equipe que vai corrigir (pode ser externa)."
+    )
+    prazo_correcao = models.DateField("prazo", null=True, blank=True)
+    observacao_correcao = models.TextField("observação", blank=True)
+    correcao_atualizada_em = models.DateTimeField(null=True, blank=True)
+    correcao_atualizada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
     def __str__(self) -> str:
         return f"NC {self.resultado} — {self.get_nivel_severidade_display()}"
 
     def save(self, *args, **kwargs):
         self.calcular_severidade()
         super().save(*args, **kwargs)
+
+    @property
+    def atrasada(self) -> bool:
+        return bool(self.prazo_correcao and self.situacao_correcao in self.PENDENTES and self.prazo_correcao < timezone.localdate())
 
     @property
     def impacto_curto(self) -> str:

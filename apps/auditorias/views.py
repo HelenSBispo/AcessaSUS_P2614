@@ -9,6 +9,7 @@ from django.db.models import Count, Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
@@ -58,6 +59,11 @@ class PainelView(LoginRequiredMixin, TemplateView):
             n_andamento=sum(1 for a in auditorias if not a.concluida),
             n_concluidas=sum(1 for a in auditorias if a.concluida),
             n_ncs=sum(a.n_alta + a.n_media + a.n_baixa for a in auditorias),
+            n_atrasadas=NaoConformidade.objects.filter(
+                resultado__auditoria__in=[a.pk for a in auditorias if a.concluida],
+                situacao_correcao__in=NaoConformidade.PENDENTES,
+                prazo_correcao__lt=timezone.localdate(),
+            ).count(),
         )
         return ctx
 
@@ -232,6 +238,13 @@ class ConcluirView(PermissaoMixin, View):
             return render(request, "auditorias/pendencias.html", {"auditoria": auditoria, "pendencias": pendencias}, status=409)
         auditoria_concluida.send(sender=Auditoria, auditoria=auditoria, base_url=request.build_absolute_uri("/"))
         messages.success(request, "Auditoria concluída. O relatório já pode ser exportado.")
+        if auditoria.origem_id:
+            from .acompanhamento import aplicar_reauditoria
+
+            efeito = aplicar_reauditoria(auditoria, request.user)
+            confirmadas = "1 correção confirmada" if efeito["corrigidas"] == 1 else f"{efeito['corrigidas']} correções confirmadas"
+            reabertas = "1 reaberta" if efeito["reabertas"] == 1 else f"{efeito['reabertas']} reabertas"
+            messages.info(request, f"Plano de correção da auditoria anterior atualizado: {confirmadas}, {reabertas}.")
         return redirect("relatorios:consulta", pk=auditoria.pk)
 
 

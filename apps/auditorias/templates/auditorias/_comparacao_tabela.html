@@ -1,0 +1,19 @@
+<section class="bloco" aria-labelledby="cmp-{{ id }}">
+  <h2 id="cmp-{{ id }}">{{ titulo }} ({{ itens|length }})</h2>
+  {% if itens %}
+  <div class="tabela-rolagem">
+  <table class="tabela-cartoes">
+    <caption class="visualmente-oculto">{{ titulo }}: critério, página e severidade antes e depois</caption>
+    <thead><tr><th scope="col">Critério</th><th scope="col">Página</th><th scope="col">Antes</th><th scope="col">Depois</th></tr></thead>
+    <tbody>{% for i in itens %}
+      <tr>
+        <th scope="row">{{ i.criterio.codigo }}: {{ i.criterio.titulo }}</th>
+        <td data-rotulo="Página">{{ i.pagina.nome_rota }}</td>
+        <td data-rotulo="Antes">{% if i.severidade_antes %}<span class="selo selo-{{ i.severidade_antes|lower }}">{{ i.antes.nao_conformidade.get_nivel_severidade_display }}</span>{% elif i.antes %}{{ i.antes.get_status_display }}{% else %}não avaliado{% endif %}</td>
+        <td data-rotulo="Depois">{% if i.severidade_depois %}<span class="selo selo-{{ i.severidade_depois|lower }}">{{ i.depois.nao_conformidade.get_nivel_severidade_display }}</span>{% elif i.depois %}{{ i.depois.get_status_display }}{% else %}não avaliado{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}<p class="vazio">{{ vazio }}</p>{% endif %}
+</section>

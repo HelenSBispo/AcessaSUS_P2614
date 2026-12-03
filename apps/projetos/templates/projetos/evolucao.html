@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Evolução de {{ projeto.nome }}{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'projetos:detalhe' projeto.pk %}">Voltar ao projeto</a>
+<div class="cabecalho"><div>
+  <h1>Evolução da acessibilidade</h1>
+  <p class="subtitulo">{{ projeto.nome }} — auditorias concluídas em ordem cronológica.</p>
+</div></div>
+{% if pontos %}
+<section class="bloco" aria-labelledby="titulo-evolucao">
+  <h2 id="titulo-evolucao">Não conformidades e conformidade por auditoria</h2>
+  <div class="tabela-rolagem">
+  <table class="tabela-cartoes">
+    <caption>Conformidade = critérios conformes ÷ critérios aplicáveis (exclui Não Aplicável). A barra compara o total de não conformidades entre as auditorias.</caption>
+    <thead><tr><th scope="col">Auditoria</th><th scope="col">Conformidade</th><th scope="col">Alta</th><th scope="col">Média</th><th scope="col">Baixa</th><th scope="col">Total</th><th scope="col" aria-hidden="true">Comparativo</th></tr></thead>
+    <tbody>{% for p in pontos %}
+      <tr>
+        <th scope="row"><a href="{% url 'relatorios:consulta' p.auditoria.pk %}">#{{ p.auditoria.pk }}</a> — {{ p.auditoria.data_conclusao|date:"d/m/Y" }}<br><span class="url">checklist v{{ p.auditoria.base.versao }}{% if p.auditoria.origem_id %}, reauditoria de #{{ p.auditoria.origem_id }}{% endif %}</span></th>
+        <td data-rotulo="Conformidade">{{ p.percentual_conformidade }}%</td>
+        <td data-rotulo="Alta">{{ p.alta }}</td>
+        <td data-rotulo="Média">{{ p.media }}</td>
+        <td data-rotulo="Baixa">{{ p.baixa }}</td>
+        <td data-rotulo="Total">{{ p.total_ncs }}</td>
+        <td aria-hidden="true"><div class="barra-evolucao" style="width: {{ p.largura }}%">{% if p.total_ncs %}<span class="b-alta" style="flex: {{ p.alta }}"></span><span class="b-media" style="flex: {{ p.media }}"></span><span class="b-baixa" style="flex: {{ p.baixa }}"></span>{% endif %}</div></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+<section class="bloco" aria-labelledby="titulo-principios">
+  <h2 id="titulo-principios">Não conformidades por princípio</h2>
+  <div class="tabela-rolagem">
+  <table class="tabela-cartoes">
+    <caption class="visualmente-oculto">Número de não conformidades por princípio da WCAG em cada auditoria</caption>
+    <thead><tr><th scope="col">Auditoria</th>{% for v, r in principios %}<th scope="col">{{ r }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for p in pontos %}
+      <tr><th scope="row">#{{ p.auditoria.pk }} — {{ p.auditoria.data_conclusao|date:"d/m/Y" }}</th>{% for v, r in principios %}<td data-rotulo="{{ r }}">{% for chave, n in p.por_principio.items %}{% if chave == v %}{{ n }}{% endif %}{% endfor %}</td>{% endfor %}</tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% else %}
+<p class="vazio">Nenhuma auditoria concluída neste projeto ainda. A evolução aparece a partir da primeira conclusão.</p>
+{% endif %}
+{% endblock %}

@@ -101,3 +101,26 @@ class AvaliacaoForm(SemDoisPontos, forms.Form):
             alcance=d.get("alcance", ""),
             evidencias=evidencias,
         )
+
+
+class CorrecaoForm(SemDoisPontos, forms.Form):
+    situacao = forms.ChoiceField(label="Situação", choices=NaoConformidade.SITUACOES_CORRECAO)
+    responsavel = forms.CharField(
+        label="Responsável",
+        max_length=150,
+        required=False,
+        help_text="Pessoa ou equipe que vai corrigir, por exemplo “Fornecedor do portal”.",
+    )
+    prazo = forms.DateField(label="Prazo", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    observacao = forms.CharField(
+        label="Observação",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Obrigatória quando a falha não será corrigida.",
+    )
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("situacao") == NaoConformidade.NAO_SERA_CORRIGIDA and not dados.get("observacao", "").strip():
+            self.add_error("observacao", "Explique por que a falha não será corrigida.")
+        return dados

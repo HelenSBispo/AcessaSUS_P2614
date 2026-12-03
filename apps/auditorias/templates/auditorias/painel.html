@@ -4,13 +4,17 @@
 <div class="cabecalho">
   <div>
     <h1>Olá, {{ user.first_name|default:user.username }}</h1>
-    <p class="subtitulo">{% if perfil_usuario == "Gestor de TI" %}Você vê todas as auditorias registradas na plataforma.{% else %}Estas são as auditorias sob sua responsabilidade.{% endif %}</p>
+    <p class="subtitulo">{% if e_administrador %}Você vê as auditorias de todos os órgãos.{% elif perfil_usuario == "Gestor de TI" %}Você vê todas as auditorias de {{ orgao_usuario.nome|default:"seu órgão" }}.{% else %}Estas são as auditorias de que você participa.{% endif %}</p>
   </div>
   {% if pode_executar_auditoria %}<div class="acoes"><a class="botao botao-primario" href="{% url 'auditorias:nova' %}">Nova auditoria</a></div>{% endif %}
 </div>
 
 {% if n_cadastros_pendentes %}
 <p class="nota" role="status"><strong>{{ n_cadastros_pendentes }} cadastro{{ n_cadastros_pendentes|pluralize }} aguardando aprovação.</strong> <a href="{% url 'contas:usuarios' %}">Analisar cadastros</a></p>
+{% endif %}
+
+{% if n_atrasadas %}
+<p class="nota" role="status"><strong>{{ n_atrasadas }} correç{{ n_atrasadas|pluralize:"ão,ões" }} com prazo vencido.</strong> Abra o plano de correção das auditorias concluídas para atualizar.</p>
 {% endif %}
 
 <ul class="indicadores" aria-label="Resumo">

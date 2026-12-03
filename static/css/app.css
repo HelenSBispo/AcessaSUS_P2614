@@ -309,3 +309,20 @@ pre.codigo-evidencia { white-space: pre-wrap; overflow-wrap: anywhere; backgroun
   .lateral, .acoes, .filtros, .pular { display: none !important; }
   .app { display: block; }
 }
+/* v2.0 — mensagens adicionais, barras de evolução, equipe e listas simples */
+.mensagem-info { border-color: var(--baixa); background: var(--baixa-fundo); }
+.mensagem-warning { border-color: var(--media); background: var(--media-fundo); color: var(--texto); font-weight: 700; }
+.selo-atrasada { background: var(--alta-fundo); color: var(--alta); font-weight: 700; }
+.lista-simples { list-style: none; padding: 0; margin: 0 0 1rem; }
+.lista-simples li { padding: .35rem 0; border-bottom: 1px solid var(--linha); }
+form.inline { display: inline; }
+details.equipe summary { cursor: pointer; font-weight: 700; padding: .25rem 0; }
+details.equipe[open] summary { margin-bottom: .75rem; }
+.barra-evolucao { display: flex; height: 1rem; border-radius: 999px; overflow: hidden; background: var(--neutro-fundo); min-width: 6rem; }
+.barra-evolucao span { display: block; height: 100%; }
+.barra-evolucao .b-alta { background: var(--alta); }
+.barra-evolucao .b-media { background: var(--media); }
+.barra-evolucao .b-baixa { background: var(--baixa); }
+.qr-2fa svg { width: 220px; height: 220px; background: #fff; padding: 8px; border: 1px solid var(--linha); border-radius: var(--raio-controle); }
+.codigos-recuperacao { font-family: ui-monospace, Consolas, monospace; font-size: 1.05rem; columns: 2; list-style: none; padding: 0; }
+.sugestao-axe { border-left: 6px solid var(--media); }
