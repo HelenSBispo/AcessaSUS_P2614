@@ -1,4 +1,4 @@
-<script>
+<script nonce="{{ request.csp_nonce }}">
   (() => {
     const inputsSenha = Array.from(
       document.querySelectorAll('input[type="password"], input[data-senha-campo="true"]')

@@ -229,3 +229,30 @@ def enviar_link_redefinicao(usuario, request=None) -> bool:
         template_html="registration/password_reset_email.html",
         contexto=contexto,
     )
+
+
+# ---------------------------------------------------------------- troca de e-mail (LGPD: correção de dados)
+
+
+def enviar_confirmacao_troca_email(usuario, novo_email: str, request=None) -> bool:
+    from .lgpd import gerar_token_troca_email
+
+    token = gerar_token_troca_email(usuario, novo_email)
+    contexto = {"usuario": usuario, "novo_email": novo_email, "link": url_publica(request, "contas:confirmar_email", token)}
+    return enviar_email(
+        assunto="Confirme o seu novo e-mail — AcessaSUS",
+        destinatarios=[novo_email],
+        template_texto="contas/email/confirmar_email.txt",
+        template_html="contas/email/confirmar_email.html",
+        contexto=contexto,
+    )
+
+
+def avisar_email_alterado(usuario, email_antigo: str) -> bool:
+    """Aviso de segurança ao endereço antigo."""
+    return enviar_email(
+        assunto="O e-mail da sua conta no AcessaSUS foi alterado",
+        destinatarios=[email_antigo],
+        template_texto="contas/email/email_alterado.txt",
+        contexto={"usuario": usuario, "antigo": email_antigo},
+    )

@@ -164,7 +164,7 @@ def test_fluxo_cadastro_aprovacao_e_primeiro_acesso(page, live_server, dados_dem
     page.get_by_label("Auditor", exact=True).check()
     page.get_by_role("textbox", name="Senha", exact=True).fill("Acessivel#2026x")
     page.get_by_role("textbox", name="Confirme a senha").fill("Acessivel#2026x")
-    page.get_by_label("Declaro que não registrarei").check()
+    page.get_by_label("Li e aceito o termo de uso").check()
     page.get_by_role("button", name="Enviar cadastro").click()
     page.get_by_role("heading", name="Cadastro enviado").wait_for()
 

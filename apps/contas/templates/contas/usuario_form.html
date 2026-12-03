@@ -23,4 +23,11 @@
   </form>
 </section>
 {% endif %}
+{% if alvo.dois_fatores.ativo and alvo.pk != user.pk %}
+<section class="bloco" aria-labelledby="titulo-2fa-alvo">
+  <h2 id="titulo-2fa-alvo">Verificação em duas etapas</h2>
+  <p>Ativa desde {{ alvo.dois_fatores.confirmado_em|date:"d/m/Y" }}. Se a pessoa perdeu o celular e os códigos de recuperação, remova a verificação; ela poderá configurar de novo no próximo acesso.</p>
+  <form method="post" action="{% url 'contas:redefinir_2fa' alvo.pk %}">{% csrf_token %}<button type="submit" class="botao botao-perigo">Remover verificação em duas etapas</button></form>
+</section>
+{% endif %}
 {% endblock %}

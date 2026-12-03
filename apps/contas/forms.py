@@ -82,7 +82,10 @@ class CadastroForm(SemDoisPontos, forms.Form):
     )
     password2 = forms.CharField(label="Confirme a senha", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
     aceite = forms.BooleanField(
-        label="Declaro que não registrarei dados pessoais de pacientes na plataforma (RN04, LGPD).",
+        label=(
+            "Li e aceito o termo de uso e a política de privacidade, "
+            "e não registrarei dados pessoais de pacientes na plataforma (RN04, LGPD)."
+        ),
         error_messages={"required": "É preciso aceitar este compromisso para criar a conta."},
     )
 
@@ -166,3 +169,59 @@ class OrgaoForm(SemDoisPontos, forms.ModelForm):
         model = Orgao
         fields = ["nome", "sigla", "ativo"]
         help_texts = {"ativo": "Órgãos inativos não aparecem no autocadastro; os dados existentes são mantidos."}
+
+
+class DadosPessoaisForm(SemDoisPontos, forms.Form):
+    first_name = forms.CharField(label="Nome", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "given-name"}))
+    last_name = forms.CharField(label="Sobrenome", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "family-name"}))
+
+
+class TrocaEmailForm(SemDoisPontos, forms.Form):
+    novo_email = forms.EmailField(
+        label="Novo e-mail",
+        help_text="Enviaremos um link de confirmação para o novo endereço. O login muda só depois da confirmação.",
+        widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+    )
+    senha_atual = forms.CharField(label="Senha atual", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+
+    def __init__(self, usuario, *args, **kwargs):
+        self.usuario = usuario
+        super().__init__(*args, **kwargs)
+
+    def clean_senha_atual(self):
+        senha = self.cleaned_data["senha_atual"]
+        if not self.usuario.check_password(senha):
+            raise forms.ValidationError("Senha incorreta.")
+        return senha
+
+    def clean_novo_email(self):
+        from .lgpd import validar_novo_email
+
+        return validar_novo_email(self.usuario, self.cleaned_data["novo_email"])
+
+
+class ExcluirContaForm(SemDoisPontos, forms.Form):
+    senha_atual = forms.CharField(label="Senha atual", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+    confirmo = forms.BooleanField(
+        label="Entendo que não poderei mais entrar e que meu nome e e-mail serão removidos de forma definitiva.",
+        error_messages={"required": "Marque a confirmação para continuar."},
+    )
+
+    def __init__(self, usuario, *args, **kwargs):
+        self.usuario = usuario
+        super().__init__(*args, **kwargs)
+
+    def clean_senha_atual(self):
+        senha = self.cleaned_data["senha_atual"]
+        if not self.usuario.check_password(senha):
+            raise forms.ValidationError("Senha incorreta.")
+        return senha
+
+
+class CodigoDoisFatoresForm(SemDoisPontos, forms.Form):
+    codigo = forms.CharField(
+        label="Código de verificação",
+        max_length=12,
+        help_text="Os 6 dígitos do aplicativo autenticador, ou um código de recuperação (ex.: abcd-efgh).",
+        widget=forms.TextInput(attrs={"autocomplete": "one-time-code", "inputmode": "text", "autofocus": True, "spellcheck": "false"}),
+    )

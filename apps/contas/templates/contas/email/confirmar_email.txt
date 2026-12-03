@@ -1,0 +1,10 @@
+{% autoescape off %}Olá{% if usuario.first_name %}, {{ usuario.first_name }}{% endif %}.
+
+Recebemos um pedido para trocar o e-mail da sua conta no AcessaSUS para {{ novo_email }}.
+Para confirmar, acesse o link abaixo (válido por 24 horas):
+{{ link }}
+
+Se você não fez esse pedido, ignore esta mensagem: nada muda na sua conta.
+
+Equipe AcessaSUS
+{% endautoescape %}
