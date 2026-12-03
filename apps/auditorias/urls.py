@@ -8,6 +8,7 @@ urlpatterns = [
     path("severidade/", views.SeveridadePreviaView.as_view(), name="severidade"),
     path("<int:pk>/", views.ChecklistView.as_view(), name="checklist"),
     path("<int:pk>/avaliar/<int:criterio_id>/<int:pagina_id>/", views.AvaliarView.as_view(), name="avaliar"),
+    path("<int:pk>/verificar/<int:pagina_id>/", views.VerificarPaginaView.as_view(), name="verificar"),
     path("<int:pk>/equipe/", views.EquipeView.as_view(), name="equipe"),
     path("<int:pk>/concluir/", views.ConcluirView.as_view(), name="concluir"),
     path("<int:pk>/correcoes/", views_acompanhamento.PlanoCorrecaoView.as_view(), name="correcoes"),

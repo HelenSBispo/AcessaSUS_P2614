@@ -273,3 +273,36 @@ class Evidencia(models.Model):
 
     def descartar(self) -> None:
         self.delete()
+
+
+class VerificacaoAutomatica(models.Model):
+    """Varredura automática (axe-core) de uma página da auditoria. Só sugere: não registra resultado (ADR-12)."""
+
+    PENDENTE, EXECUTANDO, CONCLUIDA, FALHOU = "PENDENTE", "EXECUTANDO", "CONCLUIDA", "FALHOU"
+    SITUACOES = [(PENDENTE, "Na fila"), (EXECUTANDO, "Em execução"), (CONCLUIDA, "Concluída"), (FALHOU, "Falhou")]
+
+    auditoria = models.ForeignKey(Auditoria, on_delete=models.CASCADE, related_name="verificacoes")
+    pagina = models.ForeignKey(Pagina, on_delete=models.PROTECT, related_name="verificacoes")
+    solicitada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    situacao = models.CharField(max_length=12, choices=SITUACOES, default=PENDENTE)
+    violacoes = models.JSONField(default=list, blank=True)
+    versao_axe = models.CharField(max_length=20, blank=True)
+    erro = models.TextField(blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+    concluida_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-criada_em", "-pk"]
+        verbose_name = "verificação automática"
+        verbose_name_plural = "verificações automáticas"
+
+    def __str__(self) -> str:
+        return f"Verificação #{self.pk} de {self.pagina} ({self.get_situacao_display()})"
+
+    @property
+    def em_andamento(self) -> bool:
+        return self.situacao in (self.PENDENTE, self.EXECUTANDO)
+
+    @property
+    def total_elementos(self) -> int:
+        return sum(v.get("n_elementos", 0) for v in self.violacoes)

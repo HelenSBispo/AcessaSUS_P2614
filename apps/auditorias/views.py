@@ -19,7 +19,7 @@ from apps.projetos.models import Projeto
 from apps.severidade.regra import calcular_severidade, matriz_de_severidade
 
 from .forms import AvaliacaoForm, NovaAuditoriaForm
-from .models import Auditoria, Evidencia, NaoConformidade, ResultadoChecklist
+from .models import Auditoria, Evidencia, NaoConformidade, ResultadoChecklist, VerificacaoAutomatica
 from .servicos import concluir_auditoria, iniciar_auditoria, registrar_avaliacao
 from .sinais import auditoria_concluida
 
@@ -131,8 +131,12 @@ class ChecklistView(PermissaoMixin, View):
         rotulos = dict(CriterioNormativo.PRINCIPIOS)
         ordem = {v: i for i, (v, _r) in enumerate(CriterioNormativo.PRINCIPIOS)}
         criterios = sorted(auditoria.base.criterios.all(), key=lambda c: (ordem.get(c.principio, 9), c.ordem, c.codigo))
+        from . import verificacao as verif
+
+        ultima = VerificacaoAutomatica.objects.filter(auditoria=auditoria, pagina=pagina).first() if pagina else None
         for criterio in criterios:
             criterio.resultado = resultados.get((criterio.pk, pagina.pk)) if pagina else None
+            criterio.n_sugestoes = len(verif.violacoes_do_criterio(ultima, criterio))
             grupos.setdefault(rotulos.get(criterio.principio, criterio.principio), []).append(criterio)
         for p in paginas:
             p.n_feitos = sum(1 for (_c, pid) in resultados if pid == p.pk)
@@ -152,6 +156,8 @@ class ChecklistView(PermissaoMixin, View):
                 "coautores": list(auditoria.colaboradores.all()),
                 "candidatos": candidatos_a_coautor(auditoria) if auditoria.auditor_id == request.user.pk else [],
                 "e_responsavel": auditoria.auditor_id == request.user.pk,
+                "verificacao": ultima,
+                "verificacao_disponivel": verif.ferramenta_disponivel(),
             },
         )
 
@@ -181,6 +187,14 @@ class AvaliarView(PermissaoMixin, View):
             inicial = {"status": resultado.status, "justificativa": resultado.justificativa}
         if nc:
             inicial.update(descricao=nc.descricao_falha, impacto=nc.impacto_usuario, alcance=nc.alcance_barreira)
+        if request.GET.get("sugestao") == "1" and not resultado:
+            from . import verificacao as verif
+
+            ultima = VerificacaoAutomatica.objects.filter(auditoria=auditoria, pagina=pagina).first()
+            violacoes = verif.violacoes_do_criterio(ultima, criterio)
+            if violacoes:
+                descricao, observacao = verif.texto_da_sugestao(violacoes)
+                inicial = {"status": ResultadoChecklist.NAO_CONFORME, "descricao": descricao, "observacao": observacao}
         form = AvaliacaoForm(initial=inicial, evidencias_existentes=nc.evidencias.count() if nc else 0)
         return self._render(request, auditoria, criterio, pagina, nc, form)
 
@@ -205,6 +219,13 @@ class AvaliarView(PermissaoMixin, View):
                 return redirect(f"{url}?pagina={pagina.pk}#criterio-{criterio.pk}")
         return self._render(request, auditoria, criterio, pagina, nc, form, status=400)
 
+    @staticmethod
+    def _sugestoes(auditoria, criterio, pagina):
+        from . import verificacao as verif
+
+        ultima = VerificacaoAutomatica.objects.filter(auditoria=auditoria, pagina=pagina).first()
+        return {"verificacao": ultima, "violacoes": verif.violacoes_do_criterio(ultima, criterio)}
+
     def _render(self, request, auditoria, criterio, pagina, nc, form, status=200):
         rotulo_impacto = {k: v.split(" — ")[0] for k, v in NaoConformidade.IMPACTOS}
         rotulo_alcance = {k: v.split(" — ")[0] for k, v in NaoConformidade.ALCANCES}
@@ -221,6 +242,7 @@ class AvaliarView(PermissaoMixin, View):
                 "evidencias": list(nc.evidencias.all()) if nc else [],
                 "matriz": matriz,
                 "alcances_rotulos": [(k, rotulo_alcance[k]) for k, _ in NaoConformidade.ALCANCES],
+                "sugestoes": self._sugestoes(auditoria, criterio, pagina),
                 "impacto_atual": form["impacto"].value() or "",
                 "alcance_atual": form["alcance"].value() or "",
             },
@@ -287,6 +309,45 @@ class EquipeView(PermissaoMixin, View):
         else:
             messages.error(request, "Escolha um auditor ativo do seu órgão.")
         return redirect("auditorias:checklist", pk=auditoria.pk)
+
+
+class VerificarPaginaView(PermissaoMixin, View):
+    """Dispara a verificação automática (axe-core) de uma página da auditoria (ADR-12)."""
+
+    acao_requerida = "auditoria.executar"
+
+    def post(self, request, pk, pagina_id):
+        from apps.tarefas.fila import em_segundo_plano, enfileirar
+
+        from . import verificacao as verif
+
+        auditoria = _auditoria_executavel(request, pk)
+        pagina = get_object_or_404(auditoria.paginas, pk=pagina_id)
+        destino = reverse("auditorias:checklist", kwargs={"pk": auditoria.pk}) + f"?pagina={pagina.pk}#verificacao"
+        if auditoria.concluida:
+            messages.error(request, "A auditoria já foi concluída.")
+            return redirect(destino)
+        if not verif.ferramenta_disponivel():
+            messages.error(request, "A verificação automática não está instalada neste servidor (veja o README).")
+            return redirect(destino)
+        if VerificacaoAutomatica.objects.filter(auditoria=auditoria, pagina=pagina, situacao__in=["PENDENTE", "EXECUTANDO"]).exists():
+            messages.info(request, "Já existe uma verificação desta página em andamento.")
+            return redirect(destino)
+        try:
+            verif.validar_url_publica(pagina.url)
+        except verif.UrlNaoPermitida as erro:
+            messages.error(request, str(erro))
+            return redirect(destino)
+        registro = VerificacaoAutomatica.objects.create(auditoria=auditoria, pagina=pagina, solicitada_por=request.user)
+        enfileirar("verificacao.executar", {"id": registro.pk}, max_tentativas=2)
+        registro.refresh_from_db()
+        if em_segundo_plano():
+            messages.success(request, "Verificação automática iniciada. Atualize a página em alguns segundos para ver o resultado.")
+        elif registro.situacao == registro.CONCLUIDA:
+            messages.success(request, f"Verificação automática concluída: {len(registro.violacoes)} tipo(s) de problema encontrado(s).")
+        else:
+            messages.error(request, f"A verificação automática falhou. {registro.erro}")
+        return redirect(destino)
 
 
 class SeveridadePreviaView(PermissaoMixin, View):
