@@ -2,6 +2,26 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] — 2026-12-02
+
+### Corrigido
+- **Recuperação de senha quebrada**: após enviar o e-mail a tela "enviado" não tinha template e o fluxo terminava em erro 500.
+- As telas de recuperação personalizadas eram ignoradas (o Django usava as do painel admin, "Site de administração do Django"); os templates foram movidos para `templates/registration/`, que tem prioridade.
+- Definir `DJANGO_EMAIL_HOST` não ativava o SMTP (o backend continuava sendo o console); agora ativa automaticamente.
+- SMTP sem suporte a SSL implícito (porta 465), sem tempo limite e sem as variáveis de e-mail no `.env.example`.
+- Botão "Mostrar senha" duplicado na tela de nova senha.
+- O `.env` não era carregado (o `export $(grep ...)` não funciona no Windows); agora é lido pelo `settings.py`.
+
+### Adicionado
+- `apps/contas/email.py`: backend SMTP com cadeia de certificados do `certifi` (evita `CERTIFICATE_VERIFY_FAILED`), escolha de STARTTLS/SSL pela porta, e-mails em texto + HTML, falhas registradas com dica de correção.
+- Comando `python manage.py testar_email destinatario` para validar a configuração.
+- Limite de pedidos de recuperação (5 a cada 15 min por IP e por e-mail), link apontando para `ACESSASUS_URL_PUBLICA` quando definida, redefinição desbloqueia o login.
+- Gestor de TI envia link de redefinição pela tela Alterar acesso.
+- Avisos por e-mail: novo cadastro (aos Gestores de TI) e decisão do cadastro (ao solicitante).
+- Página 500 própria, serviço Mailpit opcional no `docker-compose.yml` (`--profile email`) e `scripts/dev.ps1` para Windows.
+- 57 testes novos (192 no total) — inclui envio real por um servidor SMTP local e a leitura das variáveis de e-mail — e 3 varreduras axe-core novas.
+- Testes de PDF são pulados (com aviso) quando o WeasyPrint não tem as bibliotecas do sistema.
+
 ## [1.0.0] — 2026-11-28 (P4 — produto final)
 
 ### Adicionado

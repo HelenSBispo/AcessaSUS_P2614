@@ -13,4 +13,14 @@
   <div class="opcao">{{ form.ativo }}<label for="{{ form.ativo.id_for_label }}">{{ form.ativo.label }}. Contas inativas não conseguem entrar.</label></div>
   <div class="acoes"><button type="submit" class="botao botao-primario">Salvar alterações</button><a class="botao" href="{% url 'contas:usuarios' %}">Cancelar</a></div>
 </form>
+{% if alvo.is_active and alvo.email %}
+<section class="bloco" aria-labelledby="titulo-redefinir">
+  <h2 id="titulo-redefinir">Senha</h2>
+  <p>Se a pessoa esqueceu a senha, envie um link para ela cadastrar uma nova. Você não verá nem definirá a senha.</p>
+  <form method="post" action="{% url 'contas:enviar_redefinicao' alvo.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="botao">Enviar link de redefinição para {{ alvo.email }}</button>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

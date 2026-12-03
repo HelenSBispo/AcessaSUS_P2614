@@ -1,0 +1,4 @@
+{% autoescape off %}Esta é uma mensagem de teste do AcessaSUS{% if servidor %} enviada por {{ servidor }}{% endif %}.
+
+Se você a recebeu, a recuperação de senha e os avisos de cadastro por e-mail estão funcionando.
+{% endautoescape %}

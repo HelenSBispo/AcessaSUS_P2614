@@ -1,0 +1,10 @@
+{% extends "contas/email/_base.html" %}
+{% block conteudo %}
+<p style="margin:0 0 16px">Olá{% if usuario.first_name %}, {{ usuario.first_name }}{% endif %}.</p>
+{% if aprovado %}
+<p style="margin:0 0 16px">Seu cadastro no AcessaSUS foi <strong>aprovado</strong> com o perfil <strong>{{ perfil }}</strong>. Entre com o e-mail {{ usuario.email }} e a senha que você criou.</p>
+<p style="margin:24px 0"><a href="{{ link }}" style="background:#0e6b5c;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block">Entrar no AcessaSUS</a></p>
+{% else %}
+<p style="margin:0 0 16px">Seu cadastro no AcessaSUS <strong>não foi aprovado</strong>. Se acredita que houve engano, procure o Gestor de TI responsável pela sua equipe.</p>
+{% endif %}
+{% endblock %}

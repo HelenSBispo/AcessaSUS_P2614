@@ -1,0 +1,9 @@
+{% autoescape off %}Olá.
+
+{{ usuario.get_full_name|default:usuario.email }} ({{ usuario.email }}) pediu acesso ao AcessaSUS como {{ cadastro.perfil_solicitado }}{% if cadastro.instituicao %} — {{ cadastro.instituicao }}{% endif %}.
+
+Para aprovar ou recusar o cadastro, acesse:
+{{ link }}
+
+Equipe AcessaSUS
+{% endautoescape %}

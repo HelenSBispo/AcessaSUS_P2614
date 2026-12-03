@@ -28,6 +28,16 @@ services:
       db:
         condition: service_healthy
 
+  # Caixa de e-mail local para testar a recuperação de senha sem SMTP real:
+  #   docker compose --profile email up -d   →  interface em http://localhost:8025
+  #   no .env: DJANGO_EMAIL_HOST=mailpit  DJANGO_EMAIL_PORT=1025
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["email"]
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
 volumes:
   dados_db:
   evidencias:
