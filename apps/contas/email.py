@@ -145,7 +145,11 @@ def notificar_novo_cadastro(cadastro, request=None) -> int:
     from .perfis import GESTOR_TI
 
     gestores = list(
-        get_user_model().objects.filter(is_active=True, groups__name=GESTOR_TI).exclude(email="").values_list("email", flat=True).distinct()
+        get_user_model()
+        .objects.filter(is_active=True, groups__name=GESTOR_TI, perfil_acessasus__orgao_id=cadastro.orgao_id)
+        .exclude(email="")
+        .values_list("email", flat=True)
+        .distinct()
     )
     if not gestores:
         return 0

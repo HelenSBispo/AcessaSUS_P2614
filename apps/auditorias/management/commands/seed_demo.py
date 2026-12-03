@@ -14,8 +14,8 @@ from django.db import transaction
 
 from apps.auditorias.models import Evidencia, ResultadoChecklist
 from apps.auditorias.servicos import DadosAvaliacao, concluir_auditoria, iniciar_auditoria, registrar_avaliacao
-from apps.contas.models import Cadastro
-from apps.contas.perfis import AUDITOR, GESTOR_TI
+from apps.contas.models import Cadastro, Orgao
+from apps.contas.perfis import AUDITOR, GESTOR_TI, definir_orgao
 from apps.contas.servicos import solicitar_cadastro
 from apps.normas.models import BaseNormativa
 from apps.projetos.models import Projeto
@@ -69,7 +69,12 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--senha", default=os.environ.get("DEMO_SENHA", "Demo@AcessaSUS2026"))
 
-    def _usuarios(self, senha):
+    def _orgaos(self):
+        principal, _ = Orgao.objects.get_or_create(nome="Secretaria Municipal de Saúde (fictícia)", defaults={"sigla": "SMS-EX"})
+        Orgao.objects.get_or_create(nome="Secretaria Estadual de Saúde (fictícia)", defaults={"sigla": "SES-EX"})
+        return principal
+
+    def _usuarios(self, senha, orgao):
         User = get_user_model()
         usuarios = {}
         for email, nome, sobrenome, grupo in [
@@ -81,10 +86,18 @@ class Command(BaseCommand):
                 u.set_password(senha)
                 u.save()
             u.groups.add(Group.objects.get_or_create(name=grupo)[0])
+            definir_orgao(u, orgao)
             usuarios[grupo] = u
+        admin, criado = User.objects.get_or_create(
+            username="admin@exemplo.org",
+            defaults={"email": "admin@exemplo.org", "first_name": "Administração", "is_staff": True, "is_superuser": True},
+        )
+        if criado:
+            admin.set_password(senha)
+            admin.save()
         return usuarios
 
-    def _auditorias(self, auditora):
+    def _auditorias(self, auditora, orgao):
         base = BaseNormativa.objects.get(vigente=True)
         projeto, _ = Projeto.objects.get_or_create(
             nome="Agendamento de Exames (exemplo)",
@@ -93,6 +106,7 @@ class Command(BaseCommand):
                 "url_base": "https://saude.exemplo.gov.br",
                 "descricao": "Portal fictício para demonstração.",
                 "criado_por": auditora,
+                "orgao": orgao,
             },
         )
         if not projeto.paginas.exists():
@@ -112,6 +126,7 @@ class Command(BaseCommand):
                 "esfera_orgao": "Secretaria Municipal de Saúde (fictícia)",
                 "url_base": "https://portal.exemplo.gov.br",
                 "criado_por": auditora,
+                "orgao": orgao,
             },
         )
         if not projeto2.paginas.exists():
@@ -121,8 +136,9 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, senha, **options):
-        usuarios = self._usuarios(senha)
-        self._auditorias(usuarios[AUDITOR])
+        orgao = self._orgaos()
+        usuarios = self._usuarios(senha, orgao)
+        self._auditorias(usuarios[AUDITOR], orgao)
         if not Cadastro.objects.filter(usuario__username="beatriz.rocha@exemplo.org").exists():
             solicitar_cadastro(
                 email="beatriz.rocha@exemplo.org",
@@ -130,8 +146,11 @@ class Command(BaseCommand):
                 nome="Beatriz",
                 sobrenome="Rocha",
                 perfil=AUDITOR,
+                orgao=orgao,
                 instituicao="Equipe de UX (fictícia)",
             )
         self.stdout.write(
-            self.style.SUCCESS("Dados de demonstração criados: auditora, gestor e um cadastro pendente (beatriz.rocha@exemplo.org).")
+            self.style.SUCCESS(
+                "Dados de demonstração criados: órgãos, auditora, gestor, administrador e um cadastro pendente (beatriz.rocha@exemplo.org)."
+            )
         )

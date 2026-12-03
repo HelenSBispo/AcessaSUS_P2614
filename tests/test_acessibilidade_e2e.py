@@ -156,6 +156,7 @@ def test_fluxo_cadastro_aprovacao_e_primeiro_acesso(page, live_server, dados_dem
     page.get_by_label("Nome", exact=True).fill("Davi")
     page.get_by_label("Sobrenome").fill("Teles")
     page.get_by_label("E-mail institucional").fill("davi.teles@exemplo.org")
+    page.get_by_label("Órgão", exact=True).select_option(label="Secretaria Municipal de Saúde (fictícia) (SMS-EX)")
     page.get_by_label("Auditor", exact=True).check()
     page.get_by_role("textbox", name="Senha", exact=True).fill("Acessivel#2026x")
     page.get_by_role("textbox", name="Confirme a senha").fill("Acessivel#2026x")

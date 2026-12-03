@@ -7,12 +7,13 @@
     <dl class="meta">
       <div><dt>Checklist</dt><dd>{{ auditoria.base }}</dd></div>
       <div><dt>Situação</dt><dd>{{ auditoria.get_status_display }}</dd></div>
-      <div><dt>Auditor(a)</dt><dd>{{ auditoria.auditor.get_full_name|default:auditoria.auditor.username }}</dd></div>
+      <div><dt>Responsável</dt><dd>{{ auditoria.auditor.get_full_name|default:auditoria.auditor.username }}</dd></div>
+      {% if coautores %}<div><dt>Coautores</dt><dd>{% for u in coautores %}{{ u.get_full_name|default:u.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
     </dl>
   </div>
   <div class="acoes">
     <a class="botao" href="{% url 'relatorios:consulta' auditoria.pk %}">Ver não conformidades</a>
-    {% if pode_editar %}
+    {% if pode_editar and e_responsavel %}
     <form method="post" action="{% url 'auditorias:concluir' auditoria.pk %}">{% csrf_token %}<button type="submit" class="botao botao-primario">Concluir auditoria</button></form>
     {% endif %}
   </div>
@@ -24,6 +25,26 @@
     <div class="trilho" aria-hidden="true"><span style="width: {{ percentual }}%"></span></div>
   </div>
 </div>
+
+{% if e_responsavel and not auditoria.concluida %}
+<details class="bloco equipe">
+  <summary>Equipe da auditoria ({{ coautores|length }} coautor{{ coautores|length|pluralize:"es" }})</summary>
+  <p>Coautores são auditores do seu órgão que também registram avaliações. Só você conclui a auditoria.</p>
+  {% if coautores %}
+  <ul class="lista-simples">
+    {% for u in coautores %}<li>{{ u.get_full_name|default:u.username }} <form method="post" action="{% url 'auditorias:equipe' auditoria.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="remover" value="{{ u.pk }}"><button type="submit" class="botao-texto">Remover<span class="visualmente-oculto"> {{ u.get_full_name|default:u.username }}</span></button></form></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if candidatos %}
+  <form method="post" action="{% url 'auditorias:equipe' auditoria.pk %}" class="linha-campos">
+    {% csrf_token %}
+    <div class="campo"><label for="id_adicionar">Adicionar coautor</label>
+      <select id="id_adicionar" name="adicionar">{% for u in candidatos %}<option value="{{ u.pk }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></div>
+    <div class="auto"><button type="submit" class="botao">Adicionar</button></div>
+  </form>
+  {% else %}<p class="subtitulo">Não há outros auditores ativos no seu órgão para adicionar.</p>{% endif %}
+</details>
+{% endif %}
 
 <nav aria-label="Páginas da auditoria" class="abas">
   <ul>{% for p in paginas %}<li><a href="?pagina={{ p.pk }}" {% if p.pk == pagina.pk %}aria-current="page"{% endif %}>{{ p.nome_rota }}<small>{{ p.n_feitos }} de {{ p.n_total }} avaliados</small></a></li>{% endfor %}</ul>

@@ -7,9 +7,10 @@ from .validacao import validar_url_sem_dado_pessoal
 
 class Projeto(models.Model):
     nome = models.CharField("nome do projeto", max_length=150)
-    esfera_orgao = models.CharField("órgão/esfera responsável", max_length=150)
+    esfera_orgao = models.CharField("área ou esfera responsável", max_length=150)
     url_base = models.URLField("URL base", validators=[validar_url_sem_dado_pessoal])
     descricao = models.TextField("descrição", blank=True)
+    orgao = models.ForeignKey("contas.Orgao", on_delete=models.PROTECT, related_name="projetos", verbose_name="órgão")
     criado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="projetos")
     data_criacao = models.DateTimeField(auto_now_add=True)
 

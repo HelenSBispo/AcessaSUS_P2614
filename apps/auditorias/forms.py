@@ -32,14 +32,19 @@ class NovaAuditoriaForm(SemDoisPontos, forms.Form):
     )
     base = forms.ModelChoiceField(queryset=BaseNormativa.objects.all(), label="Base normativa (versão do checklist)")
 
-    def __init__(self, *args, projeto=None, **kwargs):
+    def __init__(self, *args, projeto=None, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
+        from apps.projetos.views import projetos_visiveis
+
+        visiveis = projetos_visiveis(usuario) if usuario is not None else Projeto.objects.none()
+        self.fields["projeto"].queryset = visiveis
+        self.fields["base"].queryset = BaseNormativa.objects.all()
         vigente = BaseNormativa.objects.filter(vigente=True).first()
         if vigente:
             self.fields["base"].initial = vigente
         projeto_id = self.data.get("projeto") or (projeto.pk if projeto else None)
         if projeto_id:
-            self.fields["paginas"].queryset = Pagina.objects.filter(projeto_id=projeto_id)
+            self.fields["paginas"].queryset = Pagina.objects.filter(projeto_id=projeto_id, projeto__in=visiveis)
             self.fields["projeto"].initial = projeto_id
 
 
