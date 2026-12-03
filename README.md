@@ -51,7 +51,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env               # Windows: copy .env.example .env
 python manage.py migrate
-python manage.py seed_demo         # usuários e auditorias de exemplo (dados sintéticos)
+python manage.py seed_demo         # usuários e auditorias de exemplo (dados sintéticos); --reauditoria inclui uma reauditoria
 python manage.py runserver
 ```
 
@@ -150,7 +150,7 @@ Indicadores dos objetivos OBJ01–OBJ03 (P1 §4.2.1): `python manage.py medir_ob
 
 ```bash
 ruff check . && ruff format --check .     # lint e formatação
-pytest -m "not e2e" --cov                 # unitários e integração (375 testes, cobertura ≥ 90%; os de PDF são pulados se faltar o Pango)
+pytest -m "not e2e" --cov                 # unitários e integração (376 testes, cobertura ≥ 90%; os de PDF são pulados se faltar o Pango)
 playwright install chromium && pytest -m e2e   # navegador (19 testes): axe-core em 44 telas, reflow a 320 px, teclado, cadastro→aprovação, verificação automática real
 ```
 

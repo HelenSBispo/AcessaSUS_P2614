@@ -68,6 +68,11 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--senha", default=os.environ.get("DEMO_SENHA", "Demo@AcessaSUS2026"))
+        parser.add_argument(
+            "--reauditoria",
+            action="store_true",
+            help="Também cria uma reauditoria concluída (2 falhas corrigidas, 2 persistentes) para mostrar comparação e evolução.",
+        )
 
     def _orgaos(self):
         principal, _ = Orgao.objects.get_or_create(nome="Secretaria Municipal de Saúde (fictícia)", defaults={"sigla": "SMS-EX"})
@@ -135,7 +140,25 @@ class Command(BaseCommand):
         iniciar_auditoria(projeto2, projeto2.paginas.all(), base, auditora)
 
     @transaction.atomic
-    def handle(self, *args, senha, **options):
+    def _reauditoria(self, auditora):
+        """Reauditoria concluída da auditoria de exemplo: 1.1.1 e 2.4.4 corrigidas; 2.1.1 e 1.4.3 persistem."""
+        from apps.auditorias.acompanhamento import aplicar_reauditoria, iniciar_reauditoria
+        from apps.auditorias.models import Auditoria
+
+        anterior = Auditoria.objects.filter(auditor=auditora, status=Auditoria.CONCLUIDA, origem__isnull=True).order_by("pk").first()
+        if anterior is None or anterior.reauditorias.exists():
+            return
+        nova = iniciar_reauditoria(anterior, auditora)
+        for pagina in nova.paginas.all():
+            for criterio in nova.base.criterios.all():
+                dados = dados_exemplo(criterio, pagina)
+                if criterio.codigo in ("1.1.1", "2.4.4"):
+                    dados = DadosAvaliacao(status=ResultadoChecklist.CONFORME)
+                registrar_avaliacao(nova, criterio, pagina, auditora, dados)
+        concluir_auditoria(nova)
+        aplicar_reauditoria(nova, auditora)
+
+    def handle(self, *args, senha, reauditoria=False, **options):
         from apps.contas.lgpd import registrar_aceite
 
         orgao = self._orgaos()
@@ -143,6 +166,8 @@ class Command(BaseCommand):
         for u in get_user_model().objects.filter(username__in=["auditora@exemplo.org", "gestor@exemplo.org", "admin@exemplo.org"]):
             registrar_aceite(u)
         self._auditorias(usuarios[AUDITOR], orgao)
+        if reauditoria:
+            self._reauditoria(usuarios[AUDITOR])
         if not Cadastro.objects.filter(usuario__username="beatriz.rocha@exemplo.org").exists():
             solicitar_cadastro(
                 email="beatriz.rocha@exemplo.org",
