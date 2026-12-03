@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Verificação em duas etapas{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'contas:minha_conta' %}">Voltar para Minha conta</a>
+<div class="cabecalho"><div>
+  <h1>Verificação em duas etapas</h1>
+  {% if obrigatoria and not registro %}<p class="nota" role="status">Para o seu perfil, a verificação em duas etapas é obrigatória. Configure agora para continuar usando o AcessaSUS.</p>{% endif %}
+</div></div>
+
+{% if registro %}
+<section class="bloco" aria-labelledby="titulo-ativa">
+  <h2 id="titulo-ativa">Ativa desde {{ registro.confirmado_em|date:"d/m/Y" }}</h2>
+  <p>Restam {{ registro.codigos_restantes }} código{{ registro.codigos_restantes|pluralize }} de recuperação. Para gerar novos códigos{% if not obrigatoria %} ou desativar{% endif %}, digite um código atual do aplicativo.</p>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "_form_erros.html" %}
+    {{ form.codigo.as_field_group }}
+    <div class="acoes">
+      <button type="submit" name="acao" value="novos_codigos" class="botao">Gerar novos códigos de recuperação</button>
+      {% if not obrigatoria %}<button type="submit" name="acao" value="desativar" class="botao botao-perigo">Desativar</button>{% endif %}
+    </div>
+  </form>
+</section>
+{% else %}
+<section class="bloco" aria-labelledby="titulo-passos">
+  <h2 id="titulo-passos">Como ativar</h2>
+  <ol>
+    <li>Instale um aplicativo autenticador no celular (Google Authenticator, Microsoft Authenticator, FreeOTP, Aegis ou o gerenciador de senhas que você já usa).</li>
+    <li>No aplicativo, adicione uma conta lendo o QR code abaixo. Se não puder usar a câmera, digite a chave manualmente.</li>
+    <li>Digite o código de 6 dígitos que aparecer para confirmar.</li>
+  </ol>
+  <div class="qr-2fa" role="img" aria-label="QR code para configurar o aplicativo autenticador. Se não puder lê-lo, use a chave em texto abaixo.">{{ qr|safe }}</div>
+  <p>Chave para digitar manualmente: <code>{{ segredo }}</code> (tipo: baseada em tempo, 6 dígitos).</p>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="acao" value="ativar">
+    {% include "_form_erros.html" %}
+    {{ form.codigo.as_field_group }}
+    <div><button type="submit" class="botao botao-primario">Ativar verificação em duas etapas</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -2,6 +2,7 @@
 
 import http.server
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -34,9 +35,15 @@ def servidor():
     s.shutdown()
 
 
+def _em_outra_thread(funcao, *args):
+    """O worker roda fora de qualquer loop asyncio; aqui o pytest-playwright pode ter um loop ativo."""
+    with ThreadPoolExecutor(1) as executor:
+        return executor.submit(funcao, *args).result()
+
+
 def test_axe_encontra_as_barreiras(servidor, settings):
     settings.VERIFICACAO_PERMITIR_REDE_LOCAL = True
-    resultado = verificacao.analisar_url(servidor)
+    resultado = _em_outra_thread(verificacao.analisar_url, servidor)
     regras = {v["regra"]: v for v in resultado["violacoes"]}
     assert {"image-alt", "color-contrast", "label"} <= set(regras)
     assert "1.1.1" in regras["image-alt"]["wcag"] and "1.4.3" in regras["color-contrast"]["wcag"]
@@ -46,4 +53,4 @@ def test_axe_encontra_as_barreiras(servidor, settings):
 def test_rede_local_bloqueada_em_producao(servidor, settings):
     settings.VERIFICACAO_PERMITIR_REDE_LOCAL = False
     with pytest.raises(verificacao.UrlNaoPermitida):
-        verificacao.analisar_url(servidor)
+        _em_outra_thread(verificacao.analisar_url, servidor)

@@ -72,12 +72,14 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.seguranca.CabecalhosSegurancaMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.contas.middleware.AcessoObrigatorioMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -249,3 +251,11 @@ VERIFICACAO_TEMPO_LIMITE = int(os.environ.get("ACESSASUS_VERIFICACAO_TEMPO_LIMIT
 
 # Trilha de atividades: registros mais antigos são apagados pelo worker (LGPD: guardar só o necessário).
 ATIVIDADES_RETENCAO_DIAS = int(os.environ.get("ACESSASUS_ATIVIDADES_RETENCAO_DIAS", "").strip() or 730)
+
+# Termo de uso e política de privacidade (LGPD). Mudou o texto? Aumente a versão: todos aceitam de novo no próximo acesso.
+TERMO_VERSAO = "2026-12"
+EXIGIR_ACEITE_TERMO = env_bool("ACESSASUS_EXIGIR_ACEITE_TERMO", True)
+TROCA_EMAIL_VALIDADE = 60 * 60 * 24  # link de confirmação do novo e-mail: 24 horas
+
+# Verificação em duas etapas: "obrigatoria" exige do Gestor de TI e do administrador; "opcional" deixa a critério de cada um.
+DOIS_FATORES_GESTOR = os.environ.get("ACESSASUS_2FA_GESTOR", "").strip().lower() or ("opcional" if DEBUG else "obrigatoria")

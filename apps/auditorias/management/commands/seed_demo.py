@@ -136,8 +136,12 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, senha, **options):
+        from apps.contas.lgpd import registrar_aceite
+
         orgao = self._orgaos()
         usuarios = self._usuarios(senha, orgao)
+        for u in get_user_model().objects.filter(username__in=["auditora@exemplo.org", "gestor@exemplo.org", "admin@exemplo.org"]):
+            registrar_aceite(u)
         self._auditorias(usuarios[AUDITOR], orgao)
         if not Cadastro.objects.filter(usuario__username="beatriz.rocha@exemplo.org").exists():
             solicitar_cadastro(

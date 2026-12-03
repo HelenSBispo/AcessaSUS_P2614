@@ -326,3 +326,5 @@ details.equipe[open] summary { margin-bottom: .75rem; }
 .qr-2fa svg { width: 220px; height: 220px; background: #fff; padding: 8px; border: 1px solid var(--linha); border-radius: var(--raio-controle); }
 .codigos-recuperacao { font-family: ui-monospace, Consolas, monospace; font-size: 1.05rem; columns: 2; list-style: none; padding: 0; }
 .sugestao-axe { border-left: 6px solid var(--media); }
+.normas a { color: #fff; text-decoration: underline; }
+.rodape-publico { margin-top: 2rem; font-size: .95rem; }

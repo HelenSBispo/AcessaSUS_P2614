@@ -7,17 +7,60 @@
     <div><dt>Nome</dt><dd>{{ user.get_full_name|default:"não informado" }}</dd></div>
     <div><dt>E-mail</dt><dd>{{ user.email|default:user.username }}</dd></div>
     <div><dt>Perfil</dt><dd>{{ perfil_usuario|default:"sem perfil" }}</dd></div>
+    <div><dt>Órgão</dt><dd>{{ orgao_usuario|default:"sem vínculo" }}</dd></div>
   </dl>
 </div></div>
+
+<section class="bloco" aria-labelledby="titulo-dados">
+  <h2 id="titulo-dados">Dados pessoais</h2>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}<input type="hidden" name="acao" value="dados">
+    {% with form=form_dados %}{% include "_form_erros.html" %}{% endwith %}
+    <div class="linha-campos">{{ form_dados.first_name.as_field_group }}{{ form_dados.last_name.as_field_group }}</div>
+    <div><button type="submit" class="botao botao-primario">Salvar dados</button></div>
+  </form>
+</section>
+
+<section class="bloco" aria-labelledby="titulo-email">
+  <h2 id="titulo-email">Alterar e-mail</h2>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}<input type="hidden" name="acao" value="email">
+    {% with form=form_email %}{% include "_form_erros.html" %}{% endwith %}
+    {{ form_email.novo_email.as_field_group }}
+    {{ form_email.senha_atual.as_field_group }}
+    <div><button type="submit" class="botao">Enviar confirmação</button></div>
+  </form>
+</section>
+
 <section class="bloco" aria-labelledby="titulo-senha">
   <h2 id="titulo-senha">Alterar senha</h2>
   <form method="post" class="formulario" novalidate>
-    {% csrf_token %}
+    {% csrf_token %}<input type="hidden" name="acao" value="senha">
     {% include "_form_erros.html" %}
     {{ form.old_password.as_field_group }}
     {{ form.new_password1.as_field_group }}
     {{ form.new_password2.as_field_group }}
     <div><button type="submit" class="botao botao-primario">Alterar senha</button></div>
   </form>
+</section>
+
+<section class="bloco" aria-labelledby="titulo-2fa">
+  <h2 id="titulo-2fa">Verificação em duas etapas</h2>
+  {% if dois_fatores.ativo %}
+    <p>Ativa desde {{ dois_fatores.confirmado_em|date:"d/m/Y" }}. Ao entrar, além da senha, você digita o código do aplicativo autenticador. Restam {{ dois_fatores.codigos_restantes }} código{{ dois_fatores.codigos_restantes|pluralize }} de recuperação.</p>
+    <div class="acoes"><a class="botao" href="{% url 'contas:configurar_2fa' %}">Gerenciar</a></div>
+  {% else %}
+    <p>Proteja sua conta pedindo, além da senha, um código de 6 dígitos gerado no celular (Google Authenticator, Microsoft Authenticator, FreeOTP ou similar).{% if perfil_usuario == "Gestor de TI" %} Recomendada para o Gestor de TI.{% endif %}</p>
+    <div class="acoes"><a class="botao botao-primario" href="{% url 'contas:configurar_2fa' %}">Ativar</a></div>
+  {% endif %}
+</section>
+
+<section class="bloco" aria-labelledby="titulo-lgpd">
+  <h2 id="titulo-lgpd">Privacidade e seus dados</h2>
+  <p>Você aceitou o <a href="{% url 'termos' %}">termo de uso e a política de privacidade</a>{% if aceite %} (versão {{ aceite.versao }}, em {{ aceite.aceito_em|date:"d/m/Y" }}){% endif %}. Pela LGPD, você pode baixar os dados pessoais que o AcessaSUS guarda sobre você ou excluir a sua conta.</p>
+  <div class="acoes">
+    <form method="post" action="{% url 'contas:meus_dados' %}">{% csrf_token %}<button type="submit" class="botao">Baixar meus dados (JSON)</button></form>
+    {% if not user.is_superuser %}<a class="botao botao-perigo" href="{% url 'contas:excluir_conta' %}">Excluir minha conta</a>{% endif %}
+  </div>
 </section>
 {% endblock %}
