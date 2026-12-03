@@ -8,6 +8,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
+from apps.atividades.registro import registrar
 from apps.contas.perfis import PermissaoMixin, possui_permissao
 
 from . import servicos
@@ -69,6 +70,7 @@ class NovaVersaoView(PermissaoMixin, View):
         except ValidationError as erro:
             _erro(request, erro)
             return redirect("normas:versao", pk=origem.pk)
+        registrar(request, "checklist_alterado", f"Criou rascunho v{rascunho.versao} a partir da v{origem.versao}")
         messages.success(request, f"Rascunho da versão {rascunho.versao} criado com os critérios da versão {origem.versao}.")
         return redirect("normas:versao", pk=rascunho.pk)
 
@@ -107,6 +109,9 @@ class CriterioView(PermissaoMixin, View):
             except ValidationError as erro:
                 form.add_error(None, erro)
             else:
+                registrar(
+                    request, "checklist_alterado", f"v{base.versao}: critério {dados.codigo} {'alterado' if criterio else 'incluído'}"
+                )
                 messages.success(request, f"Critério {dados.codigo} {'alterado' if criterio else 'incluído'}.")
                 return redirect("normas:versao", pk=base.pk)
         return render(request, self.template_name, {"base": base, "criterio": criterio, "form": form}, status=400)
@@ -124,6 +129,7 @@ class RemoverCriterioView(PermissaoMixin, View):
         except ValidationError as erro:
             _erro(request, erro)
         else:
+            registrar(request, "checklist_alterado", f"v{base.versao}: critério {codigo} removido")
             messages.success(request, f"Critério {codigo} removido do rascunho.")
         return redirect("normas:versao", pk=base.pk)
 
@@ -138,13 +144,16 @@ class AcaoVersaoView(PermissaoMixin, View):
         try:
             if acao == "publicar":
                 servicos.publicar(base, tornar_vigente=request.POST.get("vigente") == "1")
+                registrar(request, "checklist_alterado", f"Publicou a v{base.versao}")
                 messages.success(request, f"Versão {base.versao} publicada{' e definida como vigente' if base.vigente else ''}.")
             elif acao == "vigente":
                 servicos.definir_vigente(base)
+                registrar(request, "checklist_alterado", f"Tornou vigente a v{base.versao}")
                 messages.success(request, f"A versão {base.versao} agora é a vigente para novas auditorias.")
             elif acao == "excluir":
                 versao = base.versao
                 servicos.excluir_rascunho(base)
+                registrar(request, "checklist_alterado", f"Excluiu o rascunho v{versao}")
                 messages.success(request, f"Rascunho da versão {versao} excluído.")
                 return redirect("normas:versoes")
             else:

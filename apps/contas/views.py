@@ -23,6 +23,8 @@ from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import TemplateView
 
+from apps.atividades.registro import registrar
+
 from .email import enviar_link_redefinicao, notificar_decisao_cadastro, notificar_novo_cadastro
 from .forms import (
     AlterarSenhaForm,
@@ -80,6 +82,7 @@ class CadastroView(View):
             except ValidationError as erro:
                 form.add_error(None, erro)
             else:
+                registrar(request, "cadastro_solicitado", cadastro.usuario.email, usuario=cadastro.usuario, objeto=cadastro)
                 notificar_novo_cadastro(cadastro, request)
                 return redirect("contas:cadastro_enviado")
         return render(request, self.template_name, {"form": form}, status=400)
@@ -143,9 +146,11 @@ class AnalisarCadastroView(PermissaoMixin, View):
         try:
             if form.cleaned_data["decisao"] == AnaliseCadastroForm.APROVAR:
                 aprovar_cadastro(cadastro, form.cleaned_data["perfil"], request.user)
+                registrar(request, "cadastro_aprovado", f"{cadastro.usuario.email} como {form.cleaned_data['perfil']}", objeto=cadastro)
                 messages.success(request, f"Cadastro de {nome} aprovado como {form.cleaned_data['perfil']}.")
             else:
                 recusar_cadastro(cadastro, request.user)
+                registrar(request, "cadastro_recusado", cadastro.usuario.email, objeto=cadastro)
                 messages.success(request, f"Cadastro de {nome} recusado.")
         except ValidationError as erro:
             messages.error(request, erro.messages[0])
@@ -176,6 +181,7 @@ class AlterarUsuarioView(PermissaoMixin, View):
             except ValidationError as erro:
                 form.add_error(None, erro)
             else:
+                registrar(request, "usuario_alterado", f"{usuario.email}: {form.cleaned_data['perfil']}", objeto=usuario)
                 messages.success(request, f"Dados de acesso de {usuario.get_full_name() or usuario.email} atualizados.")
                 return redirect("contas:usuarios")
         return render(request, self.template_name, {"alvo": usuario, "form": form}, status=400)
@@ -192,6 +198,7 @@ class EnviarRedefinicaoView(PermissaoMixin, View):
             messages.error(request, "Só contas ativas e com e-mail podem receber o link de redefinição.")
         elif enviar_link_redefinicao(usuario, request):
             logger.info("link de redefinicao enviado pelo gestor usuario=%s por=%s", usuario.pk, request.user.pk)
+            registrar(request, "link_redefinicao_enviado", usuario.email, objeto=usuario)
             messages.success(request, f"Link de redefinição de senha enviado para {usuario.email}.")
         else:
             messages.error(request, "Não foi possível enviar o e-mail. Verifique a configuração com: python manage.py testar_email")
@@ -219,6 +226,7 @@ class OrgaosView(PermissaoMixin, View):
         form = OrgaoForm(request.POST, instance=editando)
         if form.is_valid():
             orgao = form.save()
+            registrar(request, "orgao_salvo", str(orgao), objeto=orgao)
             messages.success(request, f"Órgão “{orgao}” {'atualizado' if editando else 'cadastrado'}.")
             return redirect("contas:orgaos")
         return self._render(request, form, editando, status=400)
@@ -235,18 +243,16 @@ class MinhaContaView(LoginRequiredMixin, View):
         if form.is_valid():
             usuario = form.save()
             update_session_auth_hash(request, usuario)
+            registrar(request, "senha_alterada")
             messages.success(request, "Senha alterada.")
             return redirect("contas:minha_conta")
         return render(request, self.template_name, {"form": form}, status=400)
 
 
 def ip_cliente(request) -> str:
-    """IP de origem; só confia no X-Forwarded-For atrás do proxy HTTPS configurado (DJANGO_HTTPS=1)."""
-    if getattr(settings, "SECURE_PROXY_SSL_HEADER", None):
-        encaminhado = request.META.get("HTTP_X_FORWARDED_FOR", "")
-        if encaminhado:
-            return encaminhado.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "") or "desconhecido"
+    from apps.atividades.registro import ip_cliente as _ip
+
+    return _ip(request) or "desconhecido"
 
 
 class RecuperarSenhaView(PasswordResetView):
@@ -304,6 +310,7 @@ class NovaSenhaView(PasswordResetConfirmView):
     def form_valid(self, form):
         resposta = super().form_valid(form)
         TentativaLogin.limpar(form.user.get_username())  # nova senha desfaz um bloqueio de login anterior
+        registrar(self.request, "senha_redefinida", usuario=form.user)
         logger.info("senha redefinida por e-mail usuario=%s", form.user.pk)
         return resposta
 

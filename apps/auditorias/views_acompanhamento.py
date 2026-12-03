@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
+from apps.atividades.registro import registrar
 from apps.contas.perfis import PermissaoMixin, negar, pode_ver_auditoria, possui_permissao
 from apps.projetos.views import _projeto
 
@@ -82,6 +83,8 @@ class CorrecaoView(PermissaoMixin, View):
             except ValidationError as erro:
                 form.add_error(None, erro)
             else:
+                desc = f"{nc.resultado.criterio.codigo} em {nc.resultado.pagina.nome_rota}: {nc.get_situacao_correcao_display()}"
+                registrar(request, "correcao_atualizada", desc, objeto=auditoria)
                 messages.success(
                     request, f"{nc.resultado.criterio.codigo}: situação da correção atualizada para {nc.get_situacao_correcao_display()}."
                 )
@@ -99,6 +102,7 @@ class ReauditarView(PermissaoMixin, View):
         except ValidationError as erro:
             messages.error(request, " ".join(erro.messages))
             return redirect("relatorios:consulta", pk=anterior.pk)
+        registrar(request, "reauditoria_iniciada", f"Auditoria #{nova.pk} a partir da #{anterior.pk}", objeto=nova)
         messages.success(
             request,
             f"Reauditoria criada com o checklist v{nova.base.versao}. Ao concluir, as correções confirmadas entram no plano anterior.",

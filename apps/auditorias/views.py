@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
+from apps.atividades.registro import registrar
 from apps.contas.perfis import GESTOR_TI, PermissaoMixin, filtrar_por_orgao, negar, perfil_de, pode_ver_auditoria
 from apps.normas.models import CriterioNormativo
 from apps.projetos.models import Projeto
@@ -88,6 +89,7 @@ class NovaAuditoriaView(PermissaoMixin, View):
             except ValidationError as erro:
                 form.add_error(None, erro)
             else:
+                registrar(request, "auditoria_iniciada", f"Auditoria #{auditoria.pk} de {auditoria.projeto}", objeto=auditoria)
                 messages.success(request, "Auditoria criada. Situação: Em andamento.")
                 return redirect("auditorias:checklist", pk=auditoria.pk)
         return render(request, self.template_name, {"form": form, "projeto": None}, status=400)
@@ -214,6 +216,12 @@ class AvaliarView(PermissaoMixin, View):
                 nc = getattr(resultado, "nao_conformidade", None)
                 if resultado.status == ResultadoChecklist.NAO_CONFORME and nc:
                     texto += f" Severidade calculada: {nc.get_nivel_severidade_display()} (pontuação {nc.pontuacao_severidade})."
+                registrar(
+                    request,
+                    "avaliacao_registrada",
+                    f"{criterio.codigo} em {pagina.nome_rota}: {resultado.get_status_display()}",
+                    objeto=auditoria,
+                )
                 messages.success(request, texto)
                 url = reverse("auditorias:checklist", kwargs={"pk": auditoria.pk})
                 return redirect(f"{url}?pagina={pagina.pk}#criterio-{criterio.pk}")
@@ -259,6 +267,7 @@ class ConcluirView(PermissaoMixin, View):
         if pendencias:
             return render(request, "auditorias/pendencias.html", {"auditoria": auditoria, "pendencias": pendencias}, status=409)
         auditoria_concluida.send(sender=Auditoria, auditoria=auditoria, base_url=request.build_absolute_uri("/"))
+        registrar(request, "auditoria_concluida", f"Auditoria #{auditoria.pk} de {auditoria.projeto}", objeto=auditoria)
         messages.success(request, "Auditoria concluída. O relatório já pode ser exportado.")
         if auditoria.origem_id:
             from .acompanhamento import aplicar_reauditoria
@@ -301,10 +310,12 @@ class EquipeView(PermissaoMixin, View):
         if adicionar.isdigit() and int(adicionar) in candidatos:
             usuario = candidatos[int(adicionar)]
             auditoria.colaboradores.add(usuario)
+            registrar(request, "coautor_alterado", f"Adicionou {usuario.get_username()} à auditoria #{auditoria.pk}", objeto=auditoria)
             messages.success(request, f"{usuario.get_full_name() or usuario.username} agora é coautor(a) desta auditoria.")
         elif remover.isdigit() and auditoria.colaboradores.filter(pk=remover).exists():
             usuario = auditoria.colaboradores.get(pk=remover)
             auditoria.colaboradores.remove(usuario)
+            registrar(request, "coautor_alterado", f"Removeu {usuario.get_username()} da auditoria #{auditoria.pk}", objeto=auditoria)
             messages.success(request, f"{usuario.get_full_name() or usuario.username} deixou de ser coautor(a).")
         else:
             messages.error(request, "Escolha um auditor ativo do seu órgão.")
@@ -339,6 +350,7 @@ class VerificarPaginaView(PermissaoMixin, View):
             messages.error(request, str(erro))
             return redirect(destino)
         registro = VerificacaoAutomatica.objects.create(auditoria=auditoria, pagina=pagina, solicitada_por=request.user)
+        registrar(request, "verificacao_solicitada", f"{pagina.url} (auditoria #{auditoria.pk})", objeto=auditoria)
         enfileirar("verificacao.executar", {"id": registro.pk}, max_tentativas=2)
         registro.refresh_from_db()
         if em_segundo_plano():
@@ -401,5 +413,6 @@ class EvidenciaRemoverView(PermissaoMixin, View):
             messages.error(request, "Esta é a única evidência da não conformidade. Registre outra antes de remover esta (RN02).")
         else:
             evidencia.delete()
+            registrar(request, "evidencia_removida", f"Evidência #{evidencia.pk} da auditoria #{auditoria.pk}", objeto=auditoria)
             messages.success(request, "Evidência removida.")
         return redirect(destino)

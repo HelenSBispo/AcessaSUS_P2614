@@ -2,8 +2,8 @@
 <nav class="paginacao" aria-label="Paginação">
   <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} ({{ pagina.paginator.count }} itens)</span>
   <ul>
-    {% if pagina.has_previous %}<li><a class="botao botao-pequeno" href="?{% if busca %}q={{ busca|urlencode }}&amp;{% endif %}{% if filtro_situacao %}situacao={{ filtro_situacao|urlencode }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}">Anterior</a></li>{% endif %}
-    {% if pagina.has_next %}<li><a class="botao botao-pequeno" href="?{% if busca %}q={{ busca|urlencode }}&amp;{% endif %}{% if filtro_situacao %}situacao={{ filtro_situacao|urlencode }}&amp;{% endif %}pagina={{ pagina.next_page_number }}">Próxima</a></li>{% endif %}
+    {% if pagina.has_previous %}<li><a class="botao botao-pequeno" href="?{% if consulta %}{{ consulta }}&amp;{% else %}{% if busca %}q={{ busca|urlencode }}&amp;{% endif %}{% if filtro_situacao %}situacao={{ filtro_situacao|urlencode }}&amp;{% endif %}{% endif %}pagina={{ pagina.previous_page_number }}">Anterior</a></li>{% endif %}
+    {% if pagina.has_next %}<li><a class="botao botao-pequeno" href="?{% if consulta %}{{ consulta }}&amp;{% else %}{% if busca %}q={{ busca|urlencode }}&amp;{% endif %}{% if filtro_situacao %}situacao={{ filtro_situacao|urlencode }}&amp;{% endif %}{% endif %}pagina={{ pagina.next_page_number }}">Próxima</a></li>{% endif %}
   </ul>
 </nav>
 {% endif %}

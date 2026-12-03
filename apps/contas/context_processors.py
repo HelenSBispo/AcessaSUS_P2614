@@ -11,6 +11,7 @@ def perfil(request):
         "pode_editar_projeto": autenticado and possui_permissao(usuario, "projeto.editar"),
         "pode_executar_auditoria": autenticado and possui_permissao(usuario, "auditoria.executar"),
         "pode_gerenciar_usuarios": gerencia,
+        "pode_ver_atividades": autenticado and possui_permissao(usuario, "atividade.consultar"),
         "n_cadastros_pendentes": (
             filtrar_por_orgao(Cadastro.objects.filter(situacao=Cadastro.PENDENTE), usuario).count() if gerencia else 0
         ),
