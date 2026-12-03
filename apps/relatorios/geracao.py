@@ -21,7 +21,7 @@ logger = logging.getLogger("acessasus.relatorios")
 
 def contexto_relatorio(auditoria) -> dict:
     apontamentos = list(auditoria.listar_apontamentos_por_severidade())
-    resultados = list(auditoria.obter_resultados().order_by("pagina_id", "criterio__codigo"))
+    resultados = list(auditoria.obter_resultados().order_by("pagina_id", "criterio__ordem", "criterio__codigo"))
     return {
         "auditoria": auditoria,
         "apontamentos": apontamentos,

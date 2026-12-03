@@ -91,7 +91,7 @@ class Auditoria(models.Model):
             output_field=IntegerField(),
         )
         return qs.annotate(rank_severidade=rank).order_by(
-            "-rank_severidade", "-nao_conformidade__pontuacao_severidade", "criterio__codigo", "pagina_id"
+            "-rank_severidade", "-nao_conformidade__pontuacao_severidade", "criterio__ordem", "criterio__codigo", "pagina_id"
         )
 
 

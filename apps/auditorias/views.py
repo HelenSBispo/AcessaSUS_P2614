@@ -124,7 +124,7 @@ class ChecklistView(PermissaoMixin, View):
         grupos: OrderedDict[str, list] = OrderedDict()
         rotulos = dict(CriterioNormativo.PRINCIPIOS)
         ordem = {v: i for i, (v, _r) in enumerate(CriterioNormativo.PRINCIPIOS)}
-        criterios = sorted(auditoria.base.criterios.all(), key=lambda c: (ordem.get(c.principio, 9), c.codigo))
+        criterios = sorted(auditoria.base.criterios.all(), key=lambda c: (ordem.get(c.principio, 9), c.ordem, c.codigo))
         for criterio in criterios:
             criterio.resultado = resultados.get((criterio.pk, pagina.pk)) if pagina else None
             grupos.setdefault(rotulos.get(criterio.principio, criterio.principio), []).append(criterio)

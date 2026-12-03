@@ -38,7 +38,7 @@ class NovaAuditoriaForm(SemDoisPontos, forms.Form):
 
         visiveis = projetos_visiveis(usuario) if usuario is not None else Projeto.objects.none()
         self.fields["projeto"].queryset = visiveis
-        self.fields["base"].queryset = BaseNormativa.objects.all()
+        self.fields["base"].queryset = BaseNormativa.objects.filter(publicada=True)
         vigente = BaseNormativa.objects.filter(vigente=True).first()
         if vigente:
             self.fields["base"].initial = vigente
