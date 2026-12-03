@@ -10,8 +10,36 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def carregar_dotenv(caminho: Path) -> None:
+    """Lê KEY=VALOR do arquivo .env sem sobrescrever variáveis já definidas no ambiente.
+
+    Dispensa o `export $(grep ...)` do README e funciona igual no Windows, Linux e macOS.
+    Defina ACESSASUS_SEM_DOTENV=1 para ignorar o arquivo (os testes fazem isso).
+    """
+    if os.environ.get("ACESSASUS_SEM_DOTENV") or not caminho.is_file():
+        return
+    for linha in caminho.read_text(encoding="utf-8-sig").splitlines():
+        linha = linha.strip()
+        if not linha or linha.startswith("#") or "=" not in linha:
+            continue
+        chave, valor = linha.removeprefix("export ").split("=", 1)
+        valor = valor.strip()
+        if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "'\"":
+            valor = valor[1:-1]
+        os.environ.setdefault(chave.strip(), valor)
+
+
+carregar_dotenv(BASE_DIR / ".env")
+
+
 def env_bool(nome: str, padrao: bool = False) -> bool:
     return os.environ.get(nome, str(padrao)).strip().lower() in {"1", "true", "sim", "yes"}
+
+
+def env_bool_ou_auto(nome: str, automatico: bool) -> bool:
+    """Como env_bool, mas variável ausente ou vazia (ex.: `DJANGO_EMAIL_USE_TLS=`) usa o valor automático."""
+    valor = os.environ.get(nome, "").strip()
+    return automatico if not valor else valor.lower() in {"1", "true", "sim", "yes"}
 
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
@@ -156,18 +184,38 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simples"}},
     "loggers": {
         "acessasus": {"handlers": ["console"], "level": os.environ.get("ACESSASUS_LOG_LEVEL", "INFO")},
+        "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
     },
 }
 
-# Recuperação de senha / E-mail
-EMAIL_BACKEND = os.environ.get(
-    "DJANGO_EMAIL_BACKEND",
-    "django.core.mail.backends.console.EmailBackend",
+# Recuperação de senha e avisos por e-mail (RF006, RF007) — ver "Configurar o e-mail" no README.
+# Sem DJANGO_EMAIL_HOST, as mensagens são impressas no terminal (desenvolvimento).
+# Com DJANGO_EMAIL_HOST, o envio é SMTP real: porta 587 → STARTTLS; porta 465 → SSL implícito.
+EMAIL_HOST = os.environ.get("DJANGO_EMAIL_HOST", "").strip()
+EMAIL_PORT = int(os.environ.get("DJANGO_EMAIL_PORT", "").strip() or 587)
+EMAIL_HOST_USER = os.environ.get("DJANGO_EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.environ.get("DJANGO_EMAIL_HOST_PASSWORD") or os.environ.get("DJANGO_EMAIL_PASSWORD", "")  # nome antigo aceito
+if "gmail" in EMAIL_HOST.lower():
+    EMAIL_HOST_PASSWORD = EMAIL_HOST_PASSWORD.replace(" ", "")  # senha de app é exibida em blocos com espaços
+EMAIL_USE_SSL = env_bool_ou_auto("DJANGO_EMAIL_USE_SSL", EMAIL_PORT == 465)
+EMAIL_USE_TLS = env_bool_ou_auto("DJANGO_EMAIL_USE_TLS", not EMAIL_USE_SSL and EMAIL_PORT in (587, 2525))
+if EMAIL_USE_SSL and EMAIL_USE_TLS:
+    raise RuntimeError("Use DJANGO_EMAIL_USE_TLS (porta 587) ou DJANGO_EMAIL_USE_SSL (porta 465), não os dois.")
+EMAIL_TIMEOUT = int(os.environ.get("DJANGO_EMAIL_TIMEOUT", "").strip() or 20)
+EMAIL_SSL_CAFILE = os.environ.get("DJANGO_EMAIL_SSL_CAFILE", "")
+_BACKENDS_EMAIL = {
+    "smtp": "apps.contas.email.SMTPBackend",
+    "console": "django.core.mail.backends.console.EmailBackend",
+    "arquivo": "django.core.mail.backends.filebased.EmailBackend",
+}
+_backend_email = os.environ.get("DJANGO_EMAIL_BACKEND", "").strip() or ("smtp" if EMAIL_HOST else "console")
+EMAIL_BACKEND = _BACKENDS_EMAIL.get(_backend_email, _backend_email)
+EMAIL_FILE_PATH = BASE_DIR / "emails-enviados"  # usado só com DJANGO_EMAIL_BACKEND=arquivo
+DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "").strip() or (
+    f"AcessaSUS <{EMAIL_HOST_USER}>" if "@" in EMAIL_HOST_USER else "AcessaSUS <noreply@acessasus.local>"
 )
-DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "noreply@acessasus.local")
-EMAIL_HOST = os.environ.get("DJANGO_EMAIL_HOST", "")
-EMAIL_PORT = int(os.environ.get("DJANGO_EMAIL_PORT", "587"))
-EMAIL_HOST_USER = os.environ.get("DJANGO_EMAIL_HOST_USER", "")
-EMAIL_HOST_PASSWORD = os.environ.get("DJANGO_EMAIL_PASSWORD", "")
-EMAIL_USE_TLS = env_bool("DJANGO_EMAIL_USE_TLS", True)
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # 24 horas
+# Endereço público usado nos links dos e-mails (ex.: https://acessasus.exemplo.gov.br). Vazio = host da requisição.
+ACESSASUS_URL_PUBLICA = os.environ.get("ACESSASUS_URL_PUBLICA", "").strip().rstrip("/")
+RECUPERACAO_MAX_PEDIDOS = 5  # por IP e por e-mail, na janela de LOGIN_BLOQUEIO_SEGUNDOS

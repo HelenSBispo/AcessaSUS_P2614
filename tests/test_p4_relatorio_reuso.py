@@ -6,6 +6,7 @@ from django.urls import reverse
 from apps.auditorias.servicos import DadosAvaliacao, concluir_auditoria, registrar_avaliacao
 from apps.relatorios.geracao import invalidar_documentos, obter_documento
 from apps.relatorios.models import DocumentoRelatorio, Relatorio
+from tests.marcas import requer_pdf
 
 
 @pytest.fixture
@@ -17,7 +18,7 @@ def concluida(auditoria, auditor):
     return auditoria
 
 
-@pytest.mark.parametrize("formato", ["pdf", "html"])
+@pytest.mark.parametrize("formato", [pytest.param("pdf", marks=requer_pdf), "html"])
 def test_segunda_exportacao_reutiliza_documento(cliente_gestor, concluida, formato, monkeypatch):
     url = reverse("relatorios:exportar", args=[concluida.pk, formato])
     primeira = cliente_gestor.post(url)
@@ -33,6 +34,7 @@ def test_segunda_exportacao_reutiliza_documento(cliente_gestor, concluida, forma
     assert DocumentoRelatorio.objects.filter(auditoria=concluida).count() == 1
 
 
+@requer_pdf
 def test_conclusao_pela_tela_ja_prepara_os_documentos(cliente_auditor, auditoria, auditor):
     for p in auditoria.paginas.all():
         for c in auditoria.base.criterios.all():

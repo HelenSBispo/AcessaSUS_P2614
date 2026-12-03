@@ -6,6 +6,7 @@ from django.urls import reverse
 from apps.auditorias.models import Evidencia
 from apps.auditorias.servicos import DadosAvaliacao, concluir_auditoria, registrar_avaliacao
 from apps.relatorios.models import Relatorio
+from tests.marcas import requer_pdf
 
 NCS = {0: ("BAIXO", "PARCIAL"), 1: ("CRITICO", "PONTUAL"), 2: ("MEDIO", "GLOBAL"), 3: ("CRITICO", "PARCIAL")}
 
@@ -59,6 +60,7 @@ def test_exportar_html_de_auditoria_concluida(cliente_gestor, auditoria_com_ncs)
     assert Relatorio.objects.get().formato == "HTML"
 
 
+@requer_pdf
 def test_exportar_pdf_de_auditoria_concluida(cliente_gestor, auditoria_com_ncs):
     concluir_auditoria(auditoria_com_ncs)
     r = cliente_gestor.post(reverse("relatorios:exportar", args=[auditoria_com_ncs.pk, "pdf"]))

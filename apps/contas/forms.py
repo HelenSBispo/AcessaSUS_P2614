@@ -1,9 +1,11 @@
 from django import forms
 from django.contrib.auth import get_user_model, password_validation
-from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, PasswordResetForm, SetPasswordForm
+from django.template.loader import render_to_string
 
 from apps.formularios import SemDoisPontos
 
+from .email import enviar_email
 from .models import Cadastro, TentativaLogin
 from .perfis import PERFIS
 
@@ -121,3 +123,33 @@ class AlterarUsuarioForm(SemDoisPontos, forms.Form):
 
 class AlterarSenhaForm(SemDoisPontos, PasswordChangeForm):
     pass
+
+
+class RecuperarSenhaForm(SemDoisPontos, PasswordResetForm):
+    """Pedido de link de recuperação de senha (RF006).
+
+    A resposta da tela é sempre a mesma, exista ou não a conta (não revela e-mails cadastrados).
+    Falhas de SMTP são registradas no log com a dica de correção, sem erro 500 para o usuário.
+    """
+
+    email = forms.EmailField(
+        label="E-mail",
+        max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "email", "autofocus": True}),
+    )
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email, html_email_template_name=None):
+        enviar_email(
+            assunto=render_to_string(subject_template_name, context),
+            destinatarios=[to_email],
+            template_texto=email_template_name,
+            template_html=html_email_template_name,
+            contexto=context,
+        )
+
+
+class NovaSenhaForm(SemDoisPontos, SetPasswordForm):
+    """Definição da nova senha a partir do link recebido por e-mail."""

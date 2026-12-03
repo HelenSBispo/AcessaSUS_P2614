@@ -1,20 +1,39 @@
 import logging
+from urllib.parse import urlsplit
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import (
+    LoginView,
+    LogoutView,
+    PasswordResetCompleteView,
+    PasswordResetConfirmView,
+    PasswordResetDoneView,
+    PasswordResetView,
+)
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import connection
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import TemplateView
 
-from .forms import AlterarSenhaForm, AlterarUsuarioForm, AnaliseCadastroForm, CadastroForm, EntrarForm
-from .models import Cadastro
+from .email import enviar_link_redefinicao, notificar_decisao_cadastro, notificar_novo_cadastro
+from .forms import (
+    AlterarSenhaForm,
+    AlterarUsuarioForm,
+    AnaliseCadastroForm,
+    CadastroForm,
+    EntrarForm,
+    NovaSenhaForm,
+    RecuperarSenhaForm,
+)
+from .models import Cadastro, TentativaLogin
 from .perfis import PERFIS, PermissaoMixin, perfil_de
 from .servicos import alterar_usuario, aprovar_cadastro, recusar_cadastro, solicitar_cadastro
 
@@ -48,7 +67,7 @@ class CadastroView(View):
         if form.is_valid():
             d = form.cleaned_data
             try:
-                solicitar_cadastro(
+                cadastro = solicitar_cadastro(
                     email=d["email"],
                     senha=d["password1"],
                     nome=d["first_name"],
@@ -59,6 +78,7 @@ class CadastroView(View):
             except ValidationError as erro:
                 form.add_error(None, erro)
             else:
+                notificar_novo_cadastro(cadastro, request)
                 return redirect("contas:cadastro_enviado")
         return render(request, self.template_name, {"form": form}, status=400)
 
@@ -110,6 +130,9 @@ class AnalisarCadastroView(PermissaoMixin, View):
                 messages.success(request, f"Cadastro de {nome} recusado.")
         except ValidationError as erro:
             messages.error(request, erro.messages[0])
+        else:
+            if not notificar_decisao_cadastro(cadastro, request):
+                messages.warning(request, f"Não foi possível avisar {nome} por e-mail. Informe a decisão por outro canal.")
         return redirect("contas:usuarios")
 
 
@@ -139,6 +162,23 @@ class AlterarUsuarioView(PermissaoMixin, View):
         return render(request, self.template_name, {"alvo": usuario, "form": form}, status=400)
 
 
+class EnviarRedefinicaoView(PermissaoMixin, View):
+    """Gestor de TI envia ao usuário um link para cadastrar nova senha (sem nunca ver a senha)."""
+
+    acao_requerida = "usuario.gerenciar"
+
+    def post(self, request, pk):
+        usuario = get_object_or_404(get_user_model().objects.filter(is_superuser=False), pk=pk)
+        if not usuario.is_active or not usuario.email:
+            messages.error(request, "Só contas ativas e com e-mail podem receber o link de redefinição.")
+        elif enviar_link_redefinicao(usuario, request):
+            logger.info("link de redefinicao enviado pelo gestor usuario=%s por=%s", usuario.pk, request.user.pk)
+            messages.success(request, f"Link de redefinição de senha enviado para {usuario.email}.")
+        else:
+            messages.error(request, "Não foi possível enviar o e-mail. Verifique a configuração com: python manage.py testar_email")
+        return redirect("contas:alterar_usuario", pk=usuario.pk)
+
+
 class MinhaContaView(LoginRequiredMixin, View):
     template_name = "contas/minha_conta.html"
 
@@ -155,8 +195,88 @@ class MinhaContaView(LoginRequiredMixin, View):
         return render(request, self.template_name, {"form": form}, status=400)
 
 
+def ip_cliente(request) -> str:
+    """IP de origem; só confia no X-Forwarded-For atrás do proxy HTTPS configurado (DJANGO_HTTPS=1)."""
+    if getattr(settings, "SECURE_PROXY_SSL_HEADER", None):
+        encaminhado = request.META.get("HTTP_X_FORWARDED_FOR", "")
+        if encaminhado:
+            return encaminhado.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR", "") or "desconhecido"
+
+
+class RecuperarSenhaView(PasswordResetView):
+    """Envia o link de redefinição de senha por e-mail (RF006).
+
+    - Limita pedidos por IP e por e-mail (reaproveita o contador `TentativaLogin`, compartilhado entre workers).
+    - Mostra sempre a mesma confirmação, exista ou não a conta.
+    - Com ACESSASUS_URL_PUBLICA definida, o link usa esse endereço (útil atrás de proxy).
+    """
+
+    form_class = RecuperarSenhaForm
+    template_name = "registration/password_reset_form.html"
+    email_template_name = "registration/password_reset_email.txt"
+    html_email_template_name = "registration/password_reset_email.html"
+    subject_template_name = "registration/password_reset_subject.txt"
+    success_url = reverse_lazy("password_reset_done")
+
+    def form_valid(self, form):
+        limite = settings.RECUPERACAO_MAX_PEDIDOS
+        chave_ip = f"recuperacao-ip:{ip_cliente(self.request)}"
+        if TentativaLogin.esta_bloqueado(chave_ip, limite):
+            logger.warning("recuperacao de senha limitada por ip")
+            form.add_error(None, "Muitas solicitações de recuperação a partir desta rede. Aguarde 15 minutos e tente de novo.")
+            return self.render_to_response(self.get_context_data(form=form), status=429)
+        TentativaLogin.registrar_falha(chave_ip)
+        chave_email = f"recuperacao-email:{form.cleaned_data['email']}"
+        if TentativaLogin.esta_bloqueado(chave_email, limite):
+            logger.warning("recuperacao de senha limitada por e-mail")  # resposta igual: não revela nada
+            return HttpResponseRedirect(self.get_success_url())
+        TentativaLogin.registrar_falha(chave_email)
+        url_publica = urlsplit(settings.ACESSASUS_URL_PUBLICA) if settings.ACESSASUS_URL_PUBLICA else None
+        form.save(
+            domain_override=url_publica.netloc if url_publica else None,
+            use_https=url_publica.scheme == "https" if url_publica else self.request.is_secure(),
+            token_generator=self.token_generator,
+            from_email=self.from_email,
+            email_template_name=self.email_template_name,
+            subject_template_name=self.subject_template_name,
+            request=self.request,
+            html_email_template_name=self.html_email_template_name,
+            extra_email_context={"validade_horas": settings.PASSWORD_RESET_TIMEOUT // 3600},
+        )
+        return HttpResponseRedirect(self.get_success_url())
+
+
+class RecuperarSenhaEnviadoView(PasswordResetDoneView):
+    template_name = "registration/password_reset_done.html"
+
+
+class NovaSenhaView(PasswordResetConfirmView):
+    form_class = NovaSenhaForm
+    template_name = "registration/password_reset_confirm.html"
+    success_url = reverse_lazy("password_reset_complete")
+
+    def form_valid(self, form):
+        resposta = super().form_valid(form)
+        TentativaLogin.limpar(form.user.get_username())  # nova senha desfaz um bloqueio de login anterior
+        logger.info("senha redefinida por e-mail usuario=%s", form.user.pk)
+        return resposta
+
+
+class SenhaRedefinidaView(PasswordResetCompleteView):
+    template_name = "registration/password_reset_complete.html"
+
+
 def acesso_negado(request, exception=None):
     return render(request, "403.html", status=403)
+
+
+def erro_interno(request):
+    """Página 500 sem depender de banco ou de context processors (que podem ser a causa do erro)."""
+    from django.http import HttpResponseServerError
+    from django.template import loader
+
+    return HttpResponseServerError(loader.get_template("500.html").render())
 
 
 def saude(request):

@@ -70,9 +70,11 @@ class TentativaLogin(models.Model):
         return timedelta(seconds=settings.LOGIN_BLOQUEIO_SEGUNDOS)
 
     @classmethod
-    def esta_bloqueado(cls, identificador: str) -> bool:
+    def esta_bloqueado(cls, identificador: str, limite: int | None = None) -> bool:
+        """True se houve `limite` falhas (padrão: LOGIN_MAX_TENTATIVAS) dentro da janela de bloqueio."""
+        limite = limite or settings.LOGIN_MAX_TENTATIVAS
         registro = cls.objects.filter(identificador=cls.normalizar(identificador)).first()
-        if not registro or registro.falhas < settings.LOGIN_MAX_TENTATIVAS or not registro.ultima_falha:
+        if not registro or registro.falhas < limite or not registro.ultima_falha:
             return False
         return timezone.now() - registro.ultima_falha < cls._janela()
 

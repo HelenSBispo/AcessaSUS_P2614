@@ -1,0 +1,5 @@
+{% extends "contas/email/_base.html" %}
+{% block conteudo %}
+<p style="margin:0 0 16px">Esta é uma mensagem de teste do AcessaSUS{% if servidor %} enviada por {{ servidor }}{% endif %}.</p>
+<p style="margin:0">Se você a recebeu, a recuperação de senha e os avisos de cadastro por e-mail estão funcionando.</p>
+{% endblock %}

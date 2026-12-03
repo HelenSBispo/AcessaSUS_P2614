@@ -1,0 +1,9 @@
+{% autoescape off %}Olá{% if usuario.first_name %}, {{ usuario.first_name }}{% endif %}.
+
+{% if aprovado %}Seu cadastro no AcessaSUS foi aprovado com o perfil {{ perfil }}.
+Entre com o e-mail {{ usuario.email }} e a senha que você criou:
+{{ link }}{% else %}Seu cadastro no AcessaSUS não foi aprovado.
+Se acredita que houve engano, procure o Gestor de TI responsável pela sua equipe.{% endif %}
+
+Equipe AcessaSUS
+{% endautoescape %}

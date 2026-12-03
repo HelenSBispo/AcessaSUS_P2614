@@ -1,0 +1,6 @@
+{% extends "contas/email/_base.html" %}
+{% block conteudo %}
+<p style="margin:0 0 16px">Olá.</p>
+<p style="margin:0 0 16px"><strong>{{ usuario.get_full_name|default:usuario.email }}</strong> ({{ usuario.email }}) pediu acesso ao AcessaSUS como <strong>{{ cadastro.perfil_solicitado }}</strong>{% if cadastro.instituicao %} — {{ cadastro.instituicao }}{% endif %}.</p>
+<p style="margin:24px 0"><a href="{{ link }}" style="background:#0e6b5c;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block">Analisar cadastro</a></p>
+{% endblock %}
