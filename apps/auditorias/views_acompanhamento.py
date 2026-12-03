@@ -137,6 +137,12 @@ class EvolucaoView(PermissaoMixin, View):
         ]
         pontos = acompanhamento.evolucao(auditorias)
         maior = max((p.total_ncs for p in pontos), default=0) or 1
+        todas = {"total": 0, "corrigidas": 0, "atrasadas": 0}
+        for p in pontos:
+            todas["total"] += p.correcao["total"]
+            todas["corrigidas"] += p.correcao["por_situacao"]["CORRIGIDA"]
+            todas["atrasadas"] += p.correcao["atrasadas"]
+        todas["percentual"] = round(100 * todas["corrigidas"] / todas["total"]) if todas["total"] else 0
         for p in pontos:
             p.largura = round(100 * p.total_ncs / maior)
         from apps.normas.models import CriterioNormativo
@@ -144,5 +150,5 @@ class EvolucaoView(PermissaoMixin, View):
         return render(
             request,
             "projetos/evolucao.html",
-            {"projeto": projeto, "pontos": pontos, "principios": CriterioNormativo.PRINCIPIOS},
+            {"projeto": projeto, "pontos": pontos, "principios": CriterioNormativo.PRINCIPIOS, "correcao_total": todas},
         )

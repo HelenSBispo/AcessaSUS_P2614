@@ -214,6 +214,7 @@ class PontoEvolucao:
     media: int
     baixa: int
     por_principio: dict
+    correcao: dict = field(default_factory=dict)  # resumo_correcoes das não conformidades desta auditoria
 
     @property
     def total_ncs(self) -> int:
@@ -244,6 +245,7 @@ def evolucao(auditorias) -> list[PontoEvolucao]:
                 media=sum(1 for n in ncs if n.nivel_severidade == "MEDIA"),
                 baixa=sum(1 for n in ncs if n.nivel_severidade == "BAIXA"),
                 por_principio=por_principio,
+                correcao=resumo_correcoes(ncs),
             )
         )
     return pontos
