@@ -6,7 +6,6 @@
 # são rejeitadas previamente pelo URLValidator do Django.
 # Portanto, não chegam à verificação de username/password desta função.
 
-
 import pytest
 from django.core.exceptions import ValidationError
 from django.urls import reverse
@@ -25,8 +24,10 @@ def test_url_recusada(url):
         validar(url)
 
 
-def test_tela_recusa_url_com_credenciais_e_nao_grava_nem_exibe_a_senha(cliente_auditor, projeto):
-    r = cliente_auditor.post(reverse("projetos:detalhe", args=[projeto.pk]), {"nome_rota": "Login", "url": "https://joao:senha123@x.gov.br/"})
+def test_pagina_com_credenciais_recusada_na_tela_e_nao_grava_nem_exibe_a_senha(cliente_auditor, projeto):
+    r = cliente_auditor.post(
+        reverse("projetos:detalhe", args=[projeto.pk]), {"nome_rota": "Login", "url": "https://joao:senha123@x.gov.br/"}
+    )
     assert r.status_code == 400
     assert "credenciais" in r.content.decode()
     assert b"senha123" not in cliente_auditor.get(reverse("projetos:detalhe", args=[projeto.pk])).content
