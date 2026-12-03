@@ -13,6 +13,7 @@
   </div>
   <div class="acoes">
     {% if pode_executar_auditoria and paginas %}<a class="botao botao-primario" href="{% url 'auditorias:nova' %}?projeto={{ projeto.pk }}">Iniciar auditoria</a>{% endif %}
+    <a class="botao" href="{% url 'projetos:evolucao' projeto.pk %}">Evolução</a>
     {% if pode_editar_projeto %}<a class="botao" href="{% url 'projetos:editar' projeto.pk %}">Editar projeto</a>{% endif %}
   </div>
 </div>

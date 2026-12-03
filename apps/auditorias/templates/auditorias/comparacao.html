@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Comparação com a auditoria anterior{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'relatorios:consulta' atual.pk %}">Voltar às não conformidades</a>
+<div class="cabecalho"><div>
+  <h1>Comparação com a auditoria anterior</h1>
+  <dl class="meta">
+    <div><dt>Projeto</dt><dd>{{ atual.projeto.nome }}</dd></div>
+    <div><dt>Anterior</dt><dd><a href="{% url 'relatorios:consulta' anterior.pk %}">#{{ anterior.pk }}</a>, checklist v{{ anterior.base.versao }}{% if anterior.data_conclusao %}, concluída em {{ anterior.data_conclusao|date:"d/m/Y" }}{% endif %}</dd></div>
+    <div><dt>Reauditoria</dt><dd>#{{ atual.pk }}, checklist v{{ atual.base.versao }}, {{ atual.get_status_display|lower }}</dd></div>
+  </dl>
+</div></div>
+{% if not atual.concluida %}<p class="nota" role="status">A reauditoria ainda está em andamento: a comparação considera só os critérios já avaliados.</p>{% endif %}
+{% if anterior.base_id != atual.base_id %}<p class="nota">As auditorias usam versões diferentes do checklist. Os critérios foram pareados pelo código e, quando necessário, pelo critério WCAG citado.{% if c.sem_correspondencia %} {{ c.sem_correspondencia }} falha{{ c.sem_correspondencia|pluralize:"s" }} anterior{{ c.sem_correspondencia|pluralize:"es" }} não {{ c.sem_correspondencia|pluralize:"tem,têm" }} critério correspondente avaliado na reauditoria.{% endif %}</p>{% endif %}
+
+<ul class="indicadores" aria-label="Resumo da comparação">
+  <li><span class="valor">{{ c.corrigidas|length }}</span><span class="rotulo">corrigida{{ c.corrigidas|length|pluralize }}</span></li>
+  <li><span class="valor">{{ c.persistentes|length }}</span><span class="rotulo">persistente{{ c.persistentes|length|pluralize }}</span></li>
+  <li{% if c.novas %} class="destaque"{% endif %}><span class="valor">{{ c.novas|length }}</span><span class="rotulo">nova{{ c.novas|length|pluralize }} ou regress{{ c.novas|length|pluralize:"ão,ões" }}</span></li>
+</ul>
+
+{% with itens=c.corrigidas %}{% include "auditorias/_comparacao_tabela.html" with titulo="Corrigidas" id="corrigidas" vazio="Nenhuma falha anterior foi corrigida." %}{% endwith %}
+{% with itens=c.persistentes %}{% include "auditorias/_comparacao_tabela.html" with titulo="Persistentes" id="persistentes" vazio="Nenhuma falha persistiu." %}{% endwith %}
+{% with itens=c.novas %}{% include "auditorias/_comparacao_tabela.html" with titulo="Novas ou regressões" id="novas" vazio="Nenhuma falha nova." %}{% endwith %}
+{% endblock %}
