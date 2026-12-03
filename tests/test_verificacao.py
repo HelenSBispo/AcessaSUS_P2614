@@ -29,7 +29,7 @@ def axe_falso(monkeypatch, settings):
     settings.VERIFICACAO_PERMITIR_REDE_LOCAL = False
     monkeypatch.setattr(verificacao, "ferramenta_disponivel", lambda: True)
     monkeypatch.setattr(verificacao, "analisar_url", _resultado_falso)
-    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("93.184.216.34", 443))])
+    monkeypatch.setattr(verificacao, "resolver", lambda *a: {"93.184.216.34"})
 
 
 # ------------------------------------------------------------------ unidades
@@ -69,14 +69,14 @@ def test_endereco_interno(ip, interno):
 
 def test_url_interna_e_recusada(monkeypatch, settings):
     settings.VERIFICACAO_PERMITIR_REDE_LOCAL = False
-    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("10.1.2.3", 80))])
+    monkeypatch.setattr(verificacao, "resolver", lambda *a: {"10.1.2.3"})
     with pytest.raises(verificacao.UrlNaoPermitida, match="rede interna"):
         verificacao.validar_url_publica("https://intranet.exemplo.gov.br/")
 
 
 def test_qualquer_endereco_interno_entre_varios_recusa(monkeypatch, settings):
     settings.VERIFICACAO_PERMITIR_REDE_LOCAL = False
-    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("8.8.8.8", 80)), (2, 1, 6, "", ("127.0.0.1", 80))])
+    monkeypatch.setattr(verificacao, "resolver", lambda *a: {"8.8.8.8", "127.0.0.1"})
     with pytest.raises(verificacao.UrlNaoPermitida):
         verificacao.validar_url_publica("https://dns-rebinding.exemplo/")
 
@@ -94,7 +94,7 @@ def test_host_inexistente(monkeypatch, settings):
     def falhar(*a, **k):
         raise socket.gaierror("x")
 
-    monkeypatch.setattr(socket, "getaddrinfo", falhar)
+    monkeypatch.setattr(verificacao, "resolver", falhar)
     with pytest.raises(verificacao.UrlNaoPermitida, match="encontrar o endereço"):
         verificacao.validar_url_publica("https://nao-existe.invalid/")
 
@@ -173,7 +173,7 @@ def test_em_segundo_plano_o_worker_executa(axe_falso, cliente_auditor, auditoria
 
 
 def test_url_interna_e_recusada_na_tela(axe_falso, cliente_auditor, auditoria, monkeypatch):
-    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("192.168.0.10", 80))])
+    monkeypatch.setattr(verificacao, "resolver", lambda *a: {"192.168.0.10"})
     pagina = auditoria.paginas.first()
     r = cliente_auditor.post(reverse("auditorias:verificar", args=[auditoria.pk, pagina.pk]), follow=True)
     assert "rede interna" in r.content.decode() and not VerificacaoAutomatica.objects.exists()
@@ -200,3 +200,12 @@ def test_auditoria_concluida_nao_verifica(axe_falso, cliente_auditor, auditoria)
     pagina = auditoria.paginas.first()
     r = cliente_auditor.post(reverse("auditorias:verificar", args=[auditoria.pk, pagina.pk]), follow=True)
     assert "já foi concluída" in r.content.decode()
+
+
+def test_validacao_usa_o_resolvedor_proprio(monkeypatch, settings):
+    """Os testes simulam DNS por `verificacao.resolver`, sem trocar socket.getaddrinfo do processo (o banco usa)."""
+    settings.VERIFICACAO_PERMITIR_REDE_LOCAL = False
+    monkeypatch.setattr(verificacao, "resolver", lambda host, porta: {"93.184.216.34"} if host == "portal.exemplo" else set())
+    assert verificacao.validar_url_publica("https://portal.exemplo/a") == "https://portal.exemplo/a"
+    with pytest.raises(verificacao.UrlNaoPermitida):
+        verificacao.validar_url_publica("https://vazio.exemplo/")

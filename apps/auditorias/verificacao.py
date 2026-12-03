@@ -53,6 +53,11 @@ def _endereco_interno(ip: str) -> bool:
     )
 
 
+def resolver(host: str, porta: int | None) -> set[str]:
+    """Endereços IP do host (ponto único de DNS, substituível nos testes sem afetar o banco)."""
+    return {info[4][0] for info in socket.getaddrinfo(host, porta or None, proto=socket.IPPROTO_TCP)}
+
+
 def validar_url_publica(url: str) -> str:
     """Recusa esquemas diferentes de http/https e hosts que resolvem para endereços internos."""
     partes = urlsplit(url)
@@ -61,7 +66,7 @@ def validar_url_publica(url: str) -> str:
     if settings.VERIFICACAO_PERMITIR_REDE_LOCAL:
         return url
     try:
-        enderecos = {info[4][0] for info in socket.getaddrinfo(partes.hostname, partes.port or None, proto=socket.IPPROTO_TCP)}
+        enderecos = resolver(partes.hostname, partes.port)
     except socket.gaierror as erro:
         raise UrlNaoPermitida(f"Não foi possível encontrar o endereço {partes.hostname}.") from erro
     if not enderecos or any(_endereco_interno(ip) for ip in enderecos):

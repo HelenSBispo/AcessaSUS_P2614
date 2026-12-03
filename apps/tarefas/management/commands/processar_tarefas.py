@@ -4,7 +4,7 @@ import signal
 import time
 
 from django.core.management.base import BaseCommand
-from django.db import close_old_connections
+from django.db import close_old_connections, connection
 
 from apps.tarefas import fila
 
@@ -26,7 +26,8 @@ class Command(BaseCommand):
         ultima_limpeza = 0.0
         executadas = 0
         while not self._parar:
-            close_old_connections()
+            if not connection.in_atomic_block:  # nunca fecha a conexão no meio de uma transação (ex.: testes)
+                close_old_connections()
             resultado = fila.executar_proxima()
             if resultado is None:
                 if uma_vez:
