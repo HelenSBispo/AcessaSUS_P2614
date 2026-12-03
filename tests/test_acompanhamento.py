@@ -254,3 +254,16 @@ def test_planilha_so_de_auditoria_concluida(cliente_auditor, auditoria):
 
 def test_formato_de_planilha_invalido(cliente_auditor, concluida):
     assert cliente_auditor.get(reverse("relatorios:planilha", args=[concluida.pk, "ods"])).status_code == 403
+
+
+def test_seed_demo_com_reauditoria(db):
+    from django.core.management import call_command
+
+    call_command("seed_demo", reauditoria=True, verbosity=0)
+    call_command("seed_demo", reauditoria=True, verbosity=0)  # idempotente
+    nova = Auditoria.objects.get(origem__isnull=False)
+    assert nova.concluida and Auditoria.objects.filter(origem__isnull=False).count() == 1
+    c = acompanhamento.comparar(nova.origem, nova)
+    assert {i.criterio.codigo for i in c.corrigidas} == {"1.1.1", "2.4.4"}
+    assert {i.criterio.codigo for i in c.persistentes} == {"2.1.1", "1.4.3"}
+    assert _nc_de(nova.origem, "1.1.1").situacao_correcao == "CORRIGIDA"
