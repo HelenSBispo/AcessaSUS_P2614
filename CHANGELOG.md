@@ -2,6 +2,33 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [2.0.0] — 2026-12-02
+
+### Adicionado
+- **Checklist v2.0**: os 55 critérios de sucesso da WCAG 2.2 níveis A e AA, com orientação de verificação e correspondência eMAG 3.1 (vigente; a v1.0 continua para auditorias antigas).
+- **Gestão de versões do checklist**: rascunho editável, publicação imutável, versão vigente; telas para o Gestor de TI.
+- **Vários órgãos** (ADR-09): cada órgão vê só os próprios projetos, auditorias, usuários e cadastros; tela Órgãos para o administrador da plataforma; autocadastro com escolha do órgão.
+- **Coautores** de auditoria (auditores do mesmo órgão).
+- **Plano de correção** por não conformidade (situação, responsável, prazo, atraso no painel).
+- **Reauditoria** que confirma ou reabre correções do plano anterior; **comparação** corrigidas × persistentes × novas (inclusive entre versões do checklist); **evolução** do projeto.
+- **Verificação automática** com axe-core no Chromium, com alertas por critério e pré-preenchimento (ADR-12), protegida contra SSRF.
+- **Planilhas** CSV (Excel pt-BR, sem injeção de fórmulas) e XLSX.
+- **Trilha de atividades** por órgão, com filtros, CSV e retenção.
+- **Verificação em duas etapas** (TOTP, RFC 6238) com QR code e códigos de recuperação; obrigatória para Gestor de TI e administrador em produção (ADR-11).
+- **LGPD**: termo de uso com aceite versionado, Minha conta (nome, troca de e-mail confirmada, baixar dados em JSON, excluir conta por anonimização).
+- **Fila de tarefas** no PostgreSQL com worker, novas tentativas e e-mail em segundo plano (ADR-10).
+- **Operação**: serviço de backup diário com retenção, HTTPS com Let's Encrypt automático, Sentry e log JSON opcionais, `/saude/` com estado da fila.
+- 183 testes de unidade/integração e 9 de navegador novos (375 e 19 no total).
+
+### Alterado
+- Content-Security-Policy com nonce, Permissions-Policy e Cross-Origin-Opener-Policy em todas as páginas.
+- `/admin/login/` passa pela tela de entrada do sistema (bloqueio por tentativas, duas etapas, termo).
+- CI valida o `docker-compose`, instala o Chromium e exige 90% de cobertura.
+
+### Corrigido
+- Texto oculto do contador de cadastros alargava a página do Gestor de TI no celular (reflow, WCAG 1.4.10).
+- Ordem dos critérios com dois dígitos (1.4.10 aparecia antes de 1.4.2).
+
 ## [1.1.0] — 2026-12-02
 
 ### Corrigido
