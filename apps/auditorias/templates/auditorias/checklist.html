@@ -51,6 +51,26 @@
 </nav>
 <p class="subtitulo" role="status" aria-live="polite">Avaliando <strong>{{ pagina.nome_rota }}</strong>: <span class="url">{{ pagina.url }}</span></p>
 
+{% if pagina %}
+<section class="bloco" id="verificacao" aria-labelledby="titulo-verificacao">
+  <div class="bloco-cabecalho">
+    <h2 id="titulo-verificacao">Verificação automática</h2>
+    {% if pode_editar and verificacao_disponivel %}
+    <form method="post" action="{% url 'auditorias:verificar' auditoria.pk pagina.pk %}">{% csrf_token %}<button type="submit" class="botao botao-pequeno" {% if verificacao.em_andamento %}disabled{% endif %}>{% if verificacao %}Verificar de novo{% else %}Verificar esta página{% endif %}</button></form>
+    {% endif %}
+  </div>
+  {% if not verificacao %}
+    <p>{% if verificacao_disponivel %}Rode o axe-core nesta página para receber alertas por critério. Ferramentas automáticas encontram parte das barreiras: o resultado é uma sugestão, e a avaliação continua sendo sua.{% else %}A verificação automática não está instalada neste servidor.{% endif %}</p>
+  {% elif verificacao.em_andamento %}
+    <p role="status">Verificação {{ verificacao.get_situacao_display|lower }}, solicitada em {{ verificacao.criada_em|date:"d/m/Y H:i" }}. <a href="?pagina={{ pagina.pk }}#verificacao">Atualizar</a></p>
+  {% elif verificacao.situacao == "FALHOU" %}
+    <p class="erro-geral" role="alert">A última verificação falhou: {{ verificacao.erro }}</p>
+  {% else %}
+    <p>Última verificação em {{ verificacao.concluida_em|date:"d/m/Y H:i" }} (axe-core {{ verificacao.versao_axe|default:"" }}): <strong>{{ verificacao.violacoes|length }} tipo{{ verificacao.violacoes|length|pluralize }} de problema</strong> em {{ verificacao.total_elementos }} elemento{{ verificacao.total_elementos|pluralize }}. Os critérios relacionados aparecem com o selo “Verificação automática”. Nenhum alerta não significa conformidade.</p>
+  {% endif %}
+</section>
+{% endif %}
+
 {% for principio, criterios in grupos.items %}
 <section class="principio" aria-labelledby="principio-{{ forloop.counter }}">
   <h2 id="principio-{{ forloop.counter }}">{{ principio }} <small>{{ criterios|length }} critério{{ criterios|length|pluralize }}</small></h2>
@@ -67,6 +87,7 @@
             <span class="selo {% if c.resultado.status == 'CONFORME' %}selo-ok{% elif c.resultado.status == 'NAO_CONFORME' %}selo-alta{% else %}selo-na{% endif %}">{{ c.resultado.get_status_display }}</span>
             {% if c.resultado.nao_conformidade %}<span class="selo selo-{{ c.resultado.nao_conformidade.nivel_severidade|lower }}">Severidade {{ c.resultado.nao_conformidade.get_nivel_severidade_display }}</span>{% endif %}
           {% else %}<span class="selo selo-pendente">Pendente</span>{% endif %}
+          {% if c.n_sugestoes %}<span class="selo selo-media">Verificação automática: {{ c.n_sugestoes }} alerta{{ c.n_sugestoes|pluralize }}</span>{% endif %}
         </p>
         {% if c.resultado.justificativa %}<p class="justificativa">Justificativa: {{ c.resultado.justificativa }}</p>{% endif %}
       </div>

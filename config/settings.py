@@ -240,3 +240,8 @@ if SENTRY_DSN:  # pragma: no cover - depende de serviço externo
         traces_sample_rate=float(os.environ.get("SENTRY_TRACES", "0") or 0),
         send_default_pii=False,
     )
+
+# Verificação automática com axe-core (ADR-12). Por segurança (SSRF), endereços internos são bloqueados,
+# exceto em desenvolvimento ou com ACESSASUS_VERIFICACAO_REDE_LOCAL=1.
+VERIFICACAO_PERMITIR_REDE_LOCAL = env_bool("ACESSASUS_VERIFICACAO_REDE_LOCAL", DEBUG)
+VERIFICACAO_TEMPO_LIMITE = int(os.environ.get("ACESSASUS_VERIFICACAO_TEMPO_LIMITE", "").strip() or 45)
