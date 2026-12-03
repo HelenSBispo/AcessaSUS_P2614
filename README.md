@@ -150,7 +150,7 @@ Indicadores dos objetivos OBJ01–OBJ03 (P1 §4.2.1): `python manage.py medir_ob
 
 ```bash
 ruff check . && ruff format --check .     # lint e formatação
-pytest -m "not e2e" --cov                 # unitários e integração (376 testes, cobertura ≥ 90%; os de PDF são pulados se faltar o Pango)
+pytest -m "not e2e" --cov                 # unitários e integração (378 testes, cobertura ≥ 90%; os de PDF são pulados se faltar o Pango)
 playwright install chromium && pytest -m e2e   # navegador (19 testes): axe-core em 44 telas, reflow a 320 px, teclado, cadastro→aprovação, verificação automática real
 ```
 

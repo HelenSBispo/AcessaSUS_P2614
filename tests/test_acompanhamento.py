@@ -267,3 +267,24 @@ def test_seed_demo_com_reauditoria(db):
     assert {i.criterio.codigo for i in c.corrigidas} == {"1.1.1", "2.4.4"}
     assert {i.criterio.codigo for i in c.persistentes} == {"2.1.1", "1.4.3"}
     assert _nc_de(nova.origem, "1.1.1").situacao_correcao == "CORRIGIDA"
+
+
+def test_evolucao_mostra_taxa_de_correcao(cliente_gestor, concluida, auditor, gestor):
+    acompanhamento.atualizar_correcao(_nc_de(concluida, "1.4.3"), gestor, situacao="EM_CORRECAO", prazo=datetime.date(2020, 1, 1))
+    nova = _preencher(acompanhamento.iniciar_reauditoria(concluida, auditor), auditor, {"2.1.1"})
+    acompanhamento.aplicar_reauditoria(nova, auditor)  # confirma 1.1.1 e 1.4.3
+    pontos = acompanhamento.evolucao([concluida, nova])
+    assert pontos[0].correcao["percentual_corrigido"] == 67  # 2 de 3
+    assert pontos[0].correcao["por_situacao"]["ABERTA"] == 1 and pontos[0].correcao["atrasadas"] == 0
+    assert pontos[1].correcao["total"] == 1 and pontos[1].correcao["percentual_corrigido"] == 0
+
+    r = cliente_gestor.get(reverse("projetos:evolucao", args=[concluida.projeto_id]))
+    assert r.context["correcao_total"] == {"total": 4, "corrigidas": 2, "atrasadas": 0, "percentual": 50}
+    corpo = r.content.decode()
+    assert "Andamento das correções" in corpo and "taxa de correção (2 de 4" in corpo and "67%" in corpo
+
+
+def test_evolucao_conta_prazo_vencido(cliente_gestor, concluida, gestor):
+    acompanhamento.atualizar_correcao(_nc_de(concluida, "2.1.1"), gestor, situacao="ABERTA", prazo=datetime.date(2020, 1, 1))
+    r = cliente_gestor.get(reverse("projetos:evolucao", args=[concluida.projeto_id]))
+    assert r.context["correcao_total"]["atrasadas"] == 1 and "selo-atrasada" in r.content.decode()

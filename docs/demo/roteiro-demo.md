@@ -50,7 +50,7 @@ Contas (senha `Demo@AcessaSUS2026`): `admin@exemplo.org` (administrador), `gesto
 | 13 | Painel → auditoria concluída “Agendamento de Exames” → *Baixar PDF* duas vezes → *Planilha (Excel)*. | RF005, RA-01 | Captura de tela no relatório; 2º PDF instantâneo; planilha com abas “Não conformidades” e “Resumo”. |
 | 14 | *Plano de correção* → atualizar 2.1.1: Em correção, responsável “Fornecedor do portal”, prazo **ontem**. | Acompanhamento | Indicador “com prazo vencido”; aviso no painel. |
 | 15 | Abrir a reauditoria (#3) → *Comparar com a anterior*. | Acompanhamento | 2 corrigidas, 2 persistentes, 0 novas. No plano da auditoria anterior, 1.1.1 e 2.4.4 aparecem como Corrigidas “na reauditoria”. |
-| 16 | *Projetos* → Agendamento de Exames → *Evolução*. | Acompanhamento | Conformidade subindo e não conformidades por severidade e por princípio nas duas auditorias. |
+| 16 | *Projetos* → Agendamento de Exames → *Evolução*. | Acompanhamento | Conformidade subindo, não conformidades por severidade e por princípio e a taxa de correção do projeto. |
 
 ### Bloco 4 — Gestão, segurança e LGPD (2 min)
 
@@ -60,7 +60,7 @@ Contas (senha `Demo@AcessaSUS2026`): `admin@exemplo.org` (administrador), `gesto
 | 18 | Menu *Atividades* → filtrar pela auditora. | Governança | Trilha com login, projeto, avaliações, verificação, exportações; botão CSV. |
 | 19 | *Minha conta* → *Baixar meus dados*; mostrar *Excluir minha conta* sem confirmar. | LGPD | JSON com conta, aceites, auditorias e atividades; explicação da anonimização. |
 | 20 | Gestor abre `/projetos/novo/`; depois, em janela anônima, errar a senha 5 vezes. | RN05, RA-02 | Página 403; “Acesso bloqueado temporariamente”. |
-| 21 | GitHub Actions + `docs/adr` + `docs/acessibilidade`. | ADR-07 | Lint, 376 testes com PostgreSQL e cobertura ≥ 90%, 19 testes de navegador (axe-core em 44 telas, 0 violações), build Docker. |
+| 21 | GitHub Actions + `docs/adr` + `docs/acessibilidade`. | ADR-07 | Lint, 378 testes com PostgreSQL e cobertura ≥ 90%, 19 testes de navegador (axe-core em 44 telas, 0 violações), build Docker. |
 
 ## Versão curta (10 min)
 
