@@ -19,6 +19,13 @@ class Auditoria(models.Model):
     auditor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="auditorias")
     base = models.ForeignKey(BaseNormativa, on_delete=models.PROTECT, related_name="auditorias", verbose_name="base normativa")
     paginas = models.ManyToManyField(Pagina, related_name="auditorias", verbose_name="páginas abrangidas")
+    colaboradores = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="auditorias_colaboracao",
+        verbose_name="coautores",
+        help_text="Auditores do mesmo órgão que também registram avaliações nesta auditoria.",
+    )
     status = models.CharField(max_length=20, choices=STATUS, default=EM_ANDAMENTO)
     data_inicio = models.DateTimeField(default=timezone.now)
     data_conclusao = models.DateTimeField(null=True, blank=True)
@@ -32,6 +39,10 @@ class Auditoria(models.Model):
     @property
     def concluida(self) -> bool:
         return self.status == self.CONCLUIDA
+
+    def participa(self, usuario) -> bool:
+        """Responsável ou coautor: pode registrar avaliações."""
+        return self.auditor_id == usuario.pk or self.colaboradores.filter(pk=usuario.pk).exists()
 
     def obter_status(self) -> str:
         return self.status

@@ -10,15 +10,17 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import Cadastro
-from .perfis import PERFIS, definir_perfil
+from .perfis import GESTOR_TI, PERFIS, definir_orgao, definir_perfil
 
 logger = logging.getLogger("acessasus.acesso")
 
 
 @transaction.atomic
-def solicitar_cadastro(*, email: str, senha: str, nome: str, sobrenome: str, perfil: str, instituicao: str = "") -> Cadastro:
+def solicitar_cadastro(*, email: str, senha: str, nome: str, sobrenome: str, perfil: str, orgao=None, instituicao: str = "") -> Cadastro:
     if perfil not in PERFIS:
         raise ValidationError("Perfil inválido.")
+    if orgao is not None and not orgao.ativo:
+        raise ValidationError("Este órgão não aceita novos cadastros.")
     email = email.strip().lower()
     User = get_user_model()
     if User.objects.filter(username__iexact=email).exists():
@@ -26,7 +28,8 @@ def solicitar_cadastro(*, email: str, senha: str, nome: str, sobrenome: str, per
     usuario = User(username=email, email=email, first_name=nome.strip(), last_name=sobrenome.strip(), is_active=False)
     usuario.set_password(senha)
     usuario.save()
-    cadastro = Cadastro.objects.create(usuario=usuario, perfil_solicitado=perfil, instituicao=instituicao.strip())
+    definir_orgao(usuario, orgao)
+    cadastro = Cadastro.objects.create(usuario=usuario, perfil_solicitado=perfil, orgao=orgao, instituicao=instituicao.strip())
     logger.info("cadastro solicitado usuario=%s perfil=%s", usuario.pk, perfil)
     return cadastro
 
@@ -37,6 +40,8 @@ def aprovar_cadastro(cadastro: Cadastro, perfil: str, analista) -> Cadastro:
         raise ValidationError("Este cadastro já foi analisado.")
     usuario = cadastro.usuario
     definir_perfil(usuario, perfil)
+    if cadastro.orgao_id:
+        definir_orgao(usuario, cadastro.orgao)
     usuario.is_active = True
     usuario.save(update_fields=["is_active"])
     cadastro.situacao, cadastro.analisado_por, cadastro.analisado_em = Cadastro.APROVADO, analista, timezone.now()
@@ -57,7 +62,7 @@ def recusar_cadastro(cadastro: Cadastro, analista) -> Cadastro:
 
 @transaction.atomic
 def alterar_usuario(usuario, *, perfil: str, ativo: bool, analista) -> None:
-    if usuario.pk == analista.pk and (not ativo or perfil != "Gestor de TI"):
+    if usuario.pk == analista.pk and (not ativo or perfil != GESTOR_TI):
         raise ValidationError("Você não pode desativar a própria conta nem remover o próprio perfil de Gestor de TI.")
     definir_perfil(usuario, perfil)
     usuario.is_active = ativo

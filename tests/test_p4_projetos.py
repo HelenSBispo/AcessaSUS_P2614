@@ -4,6 +4,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
+from apps.contas.perfis import orgao_de
 from apps.projetos.models import Pagina, Projeto
 from apps.projetos.validacao import validar_url_sem_dado_pessoal
 
@@ -78,7 +79,7 @@ def test_remover_pagina_livre_e_bloquear_pagina_auditada(cliente_auditor, audito
 def test_remover_projeto_so_sem_auditorias(cliente_auditor, auditoria, auditor):
     cliente_auditor.post(reverse("projetos:remover", args=[auditoria.projeto_id]))
     assert Projeto.objects.filter(pk=auditoria.projeto_id).exists()
-    vazio = Projeto.objects.create(nome="Vazio", esfera_orgao="X", url_base="https://v.gov.br", criado_por=auditor)
+    vazio = Projeto.objects.create(nome="Vazio", esfera_orgao="X", url_base="https://v.gov.br", criado_por=auditor, orgao=orgao_de(auditor))
     cliente_auditor.post(reverse("projetos:remover", args=[vazio.pk]))
     assert not Projeto.objects.filter(pk=vazio.pk).exists()
 
@@ -92,7 +93,9 @@ def test_gestor_nao_edita_nem_remove(cliente_gestor, projeto):
 
 def test_lista_paginada_e_com_busca(cliente_auditor, auditor):
     for i in range(12):
-        Projeto.objects.create(nome=f"Projeto {i:02d}", esfera_orgao="SMS", url_base=f"https://p{i}.gov.br", criado_por=auditor)
+        Projeto.objects.create(
+            nome=f"Projeto {i:02d}", esfera_orgao="SMS", url_base=f"https://p{i}.gov.br", criado_por=auditor, orgao=orgao_de(auditor)
+        )
     r = cliente_auditor.get(reverse("projetos:lista"))
     assert len(r.context["projetos"]) == 10 and r.context["page_obj"].paginator.num_pages == 2
     r = cliente_auditor.get(reverse("projetos:lista"), {"q": "Projeto 11"})

@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from apps.contas.forms import MENSAGEM_PENDENTE, MENSAGEM_RECUSADO
-from apps.contas.models import Cadastro
+from apps.contas.models import Cadastro, Orgao
 from apps.contas.perfis import AUDITOR, GESTOR_TI, perfil_de
 
 SENHA_NOVA = "Acessivel#2026x"
@@ -18,6 +18,7 @@ def _dados(**extra):
         "email": "Beatriz.Rocha@Exemplo.org",
         "instituicao": "Equipe UX",
         "perfil": AUDITOR,
+        "orgao": Orgao.objects.get_or_create(nome="Secretaria de Teste", defaults={"sigla": "ST"})[0].pk,
         "password1": SENHA_NOVA,
         "password2": SENHA_NOVA,
         "aceite": "on",

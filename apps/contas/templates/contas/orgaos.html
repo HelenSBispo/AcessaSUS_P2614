@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Órgãos{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div>
+  <h1>Órgãos</h1>
+  <p class="subtitulo">Cada órgão vê apenas os próprios projetos, auditorias e usuários. O checklist é compartilhado por todos.</p>
+</div></div>
+
+<section class="bloco" aria-labelledby="titulo-lista-orgaos">
+  <h2 id="titulo-lista-orgaos">Órgãos cadastrados ({{ orgaos|length }})</h2>
+  {% if orgaos %}
+  <div class="tabela-rolagem">
+  <table class="tabela-cartoes">
+    <caption class="visualmente-oculto">Órgãos com número de usuários e projetos</caption>
+    <thead><tr><th scope="col">Órgão</th><th scope="col">Usuários</th><th scope="col">Projetos</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead>
+    <tbody>
+    {% for o in orgaos %}
+      <tr>
+        <th scope="row">{{ o.nome }}{% if o.sigla %}<br><span class="url">{{ o.sigla }}</span>{% endif %}</th>
+        <td data-rotulo="Usuários">{{ o.n_membros }}</td>
+        <td data-rotulo="Projetos">{{ o.n_projetos }}</td>
+        <td data-rotulo="Situação"><span class="selo {% if o.ativo %}selo-ok{% else %}selo-andamento{% endif %}">{% if o.ativo %}Ativo{% else %}Inativo{% endif %}</span></td>
+        <td><a href="?editar={{ o.pk }}#form-orgao">Editar<span class="visualmente-oculto"> {{ o.nome }}</span></a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="vazio">Nenhum órgão cadastrado. Cadastre o primeiro para liberar o autocadastro.</p>{% endif %}
+</section>
+
+<section class="bloco" aria-labelledby="form-orgao">
+  <h2 id="form-orgao">{% if editando %}Editar {{ editando.nome }}{% else %}Cadastrar órgão{% endif %}</h2>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "_form_erros.html" %}
+    {% if editando %}<input type="hidden" name="id" value="{{ editando.pk }}">{% endif %}
+    {{ form.nome.as_field_group }}
+    {{ form.sigla.as_field_group }}
+    <div class="opcao">{{ form.ativo }}<label for="{{ form.ativo.id_for_label }}">{{ form.ativo.label|capfirst }}. {{ form.ativo.help_text }}</label></div>
+    <div class="acoes"><button type="submit" class="botao botao-primario">{% if editando %}Salvar alterações{% else %}Cadastrar órgão{% endif %}</button>{% if editando %}<a class="botao" href="{% url 'contas:orgaos' %}">Cancelar</a>{% endif %}</div>
+  </form>
+</section>
+{% endblock %}

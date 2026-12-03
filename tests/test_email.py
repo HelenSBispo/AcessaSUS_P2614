@@ -13,7 +13,7 @@ from django.core.management import CommandError, call_command
 from django.urls import reverse
 
 from apps.contas.email import SMTPBackend, diagnosticar_erro_smtp, enviar_email
-from apps.contas.models import Cadastro
+from apps.contas.models import Cadastro, Orgao
 from apps.contas.perfis import AUDITOR, GESTOR_TI
 from config.settings import carregar_dotenv
 
@@ -166,6 +166,7 @@ def _dados_cadastro(**extra):
         "email": "beatriz@exemplo.org",
         "instituicao": "SMS",
         "perfil": AUDITOR,
+        "orgao": Orgao.objects.get_or_create(nome="Secretaria de Teste", defaults={"sigla": "ST"})[0].pk,
         "password1": "Cadastro@Forte2026",
         "password2": "Cadastro@Forte2026",
         "aceite": "on",
@@ -195,7 +196,10 @@ def test_cadastro_continua_funcionando_se_o_email_falhar(client, gestor, monkeyp
 def pendente(db):
     from apps.contas.servicos import solicitar_cadastro
 
-    return solicitar_cadastro(email="beatriz@exemplo.org", senha="Cadastro@Forte2026", nome="Beatriz", sobrenome="Rocha", perfil=AUDITOR)
+    orgao = Orgao.objects.get_or_create(nome="Secretaria de Teste", defaults={"sigla": "ST"})[0]
+    return solicitar_cadastro(
+        email="beatriz@exemplo.org", senha="Cadastro@Forte2026", nome="Beatriz", sobrenome="Rocha", perfil=AUDITOR, orgao=orgao
+    )
 
 
 def test_aprovacao_avisa_o_solicitante(cliente_gestor, pendente):

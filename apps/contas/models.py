@@ -9,6 +9,37 @@ from django.db import models, transaction
 from django.utils import timezone
 
 
+class Orgao(models.Model):
+    """Órgão ou secretaria que usa a plataforma. Cada órgão só vê os próprios projetos e auditorias (ADR-09)."""
+
+    nome = models.CharField(max_length=150, unique=True)
+    sigla = models.CharField(max_length=30, blank=True)
+    ativo = models.BooleanField(default=True, help_text="Órgãos inativos não aparecem no autocadastro.")
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["nome"]
+        verbose_name = "órgão"
+        verbose_name_plural = "órgãos"
+
+    def __str__(self) -> str:
+        return f"{self.nome} ({self.sigla})" if self.sigla else self.nome
+
+
+class PerfilUsuario(models.Model):
+    """Dados do usuário específicos do AcessaSUS (vínculo com o órgão)."""
+
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="perfil_acessasus")
+    orgao = models.ForeignKey(Orgao, on_delete=models.PROTECT, null=True, blank=True, related_name="membros")
+
+    class Meta:
+        verbose_name = "perfil do usuário"
+        verbose_name_plural = "perfis dos usuários"
+
+    def __str__(self) -> str:
+        return f"{self.usuario} — {self.orgao or 'sem órgão'}"
+
+
 class Cadastro(models.Model):
     """Solicitação de acesso criada pelo autocadastro e analisada pelo Gestor de TI (RF007).
 
@@ -22,6 +53,7 @@ class Cadastro(models.Model):
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cadastro")
     perfil_solicitado = models.CharField("perfil solicitado", max_length=30)
     instituicao = models.CharField("instituição ou equipe", max_length=150, blank=True)
+    orgao = models.ForeignKey(Orgao, on_delete=models.PROTECT, null=True, blank=True, related_name="cadastros", verbose_name="órgão")
     situacao = models.CharField(max_length=10, choices=SITUACOES, default=PENDENTE)
     solicitado_em = models.DateTimeField(auto_now_add=True)
     analisado_por = models.ForeignKey(

@@ -31,10 +31,11 @@ from .forms import (
     CadastroForm,
     EntrarForm,
     NovaSenhaForm,
+    OrgaoForm,
     RecuperarSenhaForm,
 )
-from .models import Cadastro, TentativaLogin
-from .perfis import PERFIS, PermissaoMixin, perfil_de
+from .models import Cadastro, Orgao, TentativaLogin
+from .perfis import PERFIS, PermissaoMixin, filtrar_por_orgao, orgao_de, perfil_de, ve_todos_os_orgaos
 from .servicos import alterar_usuario, aprovar_cadastro, recusar_cadastro, solicitar_cadastro
 
 logger = logging.getLogger("acessasus.acesso")
@@ -73,6 +74,7 @@ class CadastroView(View):
                     nome=d["first_name"],
                     sobrenome=d["last_name"],
                     perfil=d["perfil"],
+                    orgao=d["orgao"],
                     instituicao=d.get("instituicao", ""),
                 )
             except ValidationError as erro:
@@ -87,6 +89,16 @@ class CadastroEnviadoView(TemplateView):
     template_name = "contas/cadastro_enviado.html"
 
 
+def usuarios_gerenciaveis(gestor):
+    """Usuários (não superusuários) do órgão do gestor; todos, para o superusuário."""
+    qs = get_user_model().objects.filter(is_superuser=False)
+    return filtrar_por_orgao(qs, gestor, "perfil_acessasus__orgao")
+
+
+def cadastros_gerenciaveis(gestor):
+    return filtrar_por_orgao(Cadastro.objects.all(), gestor)
+
+
 class UsuariosView(PermissaoMixin, View):
     """Cadastros pendentes e usuários existentes (Gestor de TI)."""
 
@@ -94,11 +106,15 @@ class UsuariosView(PermissaoMixin, View):
     template_name = "contas/usuarios.html"
 
     def get(self, request):
-        pendentes = Cadastro.objects.filter(situacao=Cadastro.PENDENTE).select_related("usuario").order_by("solicitado_em")
+        pendentes = (
+            cadastros_gerenciaveis(request.user)
+            .filter(situacao=Cadastro.PENDENTE)
+            .select_related("usuario", "orgao")
+            .order_by("solicitado_em")
+        )
         usuarios = (
-            get_user_model()
-            .objects.filter(is_superuser=False)
-            .select_related("cadastro")
+            usuarios_gerenciaveis(request.user)
+            .select_related("cadastro", "perfil_acessasus__orgao")
             .prefetch_related("groups")
             .order_by("first_name", "username")
         )
@@ -108,14 +124,17 @@ class UsuariosView(PermissaoMixin, View):
         pagina = Paginator(usuarios, 15).get_page(request.GET.get("pagina"))
         for u in pagina:
             u.perfil = perfil_de(u)
-        return render(request, self.template_name, {"pendentes": pendentes, "pagina": pagina, "busca": busca, "perfis": PERFIS})
+        contexto = {"pendentes": pendentes, "pagina": pagina, "busca": busca, "perfis": PERFIS}
+        contexto["mostrar_orgao"] = ve_todos_os_orgaos(request.user)
+        contexto["orgao"] = orgao_de(request.user)
+        return render(request, self.template_name, contexto)
 
 
 class AnalisarCadastroView(PermissaoMixin, View):
     acao_requerida = "usuario.gerenciar"
 
     def post(self, request, pk):
-        cadastro = get_object_or_404(Cadastro.objects.select_related("usuario"), pk=pk)
+        cadastro = get_object_or_404(cadastros_gerenciaveis(request.user).select_related("usuario"), pk=pk)
         form = AnaliseCadastroForm(request.POST)
         if not form.is_valid():
             messages.error(request, "Escolha o perfil a conceder antes de aprovar.")
@@ -141,7 +160,7 @@ class AlterarUsuarioView(PermissaoMixin, View):
     template_name = "contas/usuario_form.html"
 
     def _usuario(self, pk):
-        return get_object_or_404(get_user_model().objects.filter(is_superuser=False), pk=pk)
+        return get_object_or_404(usuarios_gerenciaveis(self.request.user), pk=pk)
 
     def get(self, request, pk):
         usuario = self._usuario(pk)
@@ -168,7 +187,7 @@ class EnviarRedefinicaoView(PermissaoMixin, View):
     acao_requerida = "usuario.gerenciar"
 
     def post(self, request, pk):
-        usuario = get_object_or_404(get_user_model().objects.filter(is_superuser=False), pk=pk)
+        usuario = get_object_or_404(usuarios_gerenciaveis(request.user), pk=pk)
         if not usuario.is_active or not usuario.email:
             messages.error(request, "Só contas ativas e com e-mail podem receber o link de redefinição.")
         elif enviar_link_redefinicao(usuario, request):
@@ -177,6 +196,32 @@ class EnviarRedefinicaoView(PermissaoMixin, View):
         else:
             messages.error(request, "Não foi possível enviar o e-mail. Verifique a configuração com: python manage.py testar_email")
         return redirect("contas:alterar_usuario", pk=usuario.pk)
+
+
+class OrgaosView(PermissaoMixin, View):
+    """Administrador da plataforma cadastra e edita os órgãos (ADR-09)."""
+
+    acao_requerida = "orgao.gerenciar"
+    template_name = "contas/orgaos.html"
+
+    def _render(self, request, form, editando=None, status=200):
+        from django.db.models import Count
+
+        orgaos = Orgao.objects.annotate(n_membros=Count("membros", distinct=True), n_projetos=Count("projetos", distinct=True))
+        return render(request, self.template_name, {"orgaos": orgaos, "form": form, "editando": editando}, status=status)
+
+    def get(self, request):
+        editando = Orgao.objects.filter(pk=request.GET.get("editar")).first() if request.GET.get("editar", "").isdigit() else None
+        return self._render(request, OrgaoForm(instance=editando), editando)
+
+    def post(self, request):
+        editando = Orgao.objects.filter(pk=request.POST.get("id")).first() if request.POST.get("id", "").isdigit() else None
+        form = OrgaoForm(request.POST, instance=editando)
+        if form.is_valid():
+            orgao = form.save()
+            messages.success(request, f"Órgão “{orgao}” {'atualizado' if editando else 'cadastrado'}.")
+            return redirect("contas:orgaos")
+        return self._render(request, form, editando, status=400)
 
 
 class MinhaContaView(LoginRequiredMixin, View):

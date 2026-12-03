@@ -6,7 +6,7 @@ from django.template.loader import render_to_string
 from apps.formularios import SemDoisPontos
 
 from .email import enviar_email
-from .models import Cadastro, TentativaLogin
+from .models import Cadastro, Orgao, TentativaLogin
 from .perfis import PERFIS
 
 MENSAGEM_GENERICA = "E-mail ou senha inválidos. Verifique os dados e tente novamente."
@@ -61,7 +61,13 @@ class CadastroForm(SemDoisPontos, forms.Form):
         help_text="Será o seu login. Use o e-mail da sua equipe ou órgão.",
         widget=forms.EmailInput(attrs={"autocomplete": "email"}),
     )
-    instituicao = forms.CharField(label="Instituição ou equipe", max_length=150, required=False)
+    orgao = forms.ModelChoiceField(
+        label="Órgão",
+        queryset=Orgao.objects.filter(ativo=True),
+        empty_label="Selecione o seu órgão",
+        help_text="O Gestor de TI do órgão escolhido analisa o seu pedido. Você só verá os dados deste órgão.",
+    )
+    instituicao = forms.CharField(label="Equipe ou setor", max_length=150, required=False)
     perfil = forms.ChoiceField(
         label="Perfil de acesso desejado",
         choices=[(p, p) for p in PERFIS],
@@ -153,3 +159,10 @@ class RecuperarSenhaForm(SemDoisPontos, PasswordResetForm):
 
 class NovaSenhaForm(SemDoisPontos, SetPasswordForm):
     """Definição da nova senha a partir do link recebido por e-mail."""
+
+
+class OrgaoForm(SemDoisPontos, forms.ModelForm):
+    class Meta:
+        model = Orgao
+        fields = ["nome", "sigla", "ativo"]
+        help_texts = {"ativo": "Órgãos inativos não aparecem no autocadastro; os dados existentes são mantidos."}
