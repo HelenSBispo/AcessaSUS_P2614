@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Atividades{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    <h1>Trilha de atividades</h1>
+    <p class="subtitulo">Quem fez o quê e quando{% if not mostrar_orgao %} no seu órgão{% endif %}. Registros mais antigos que o prazo de retenção são apagados automaticamente.</p>
+  </div>
+  <div class="acoes"><a class="botao" href="?{{ consulta }}{% if consulta %}&amp;{% endif %}formato=csv">Baixar CSV</a></div>
+</div>
+<form method="get" class="bloco filtros" aria-label="Filtrar atividades">
+  <div><label for="f-q">Usuário (e-mail)</label><input type="search" id="f-q" name="q" value="{{ filtros.q }}"></div>
+  <div><label for="f-acao">Ação</label><select id="f-acao" name="acao"><option value="">Todas</option>{% for v, r in acoes %}<option value="{{ v }}" {% if filtros.acao == v %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+  <div><label for="f-de">De</label><input type="date" id="f-de" name="de" value="{{ filtros.de }}"></div>
+  <div><label for="f-ate">Até</label><input type="date" id="f-ate" name="ate" value="{{ filtros.ate }}"></div>
+  <div class="auto"><button class="botao" type="submit">Filtrar</button></div>
+</form>
+<section class="bloco" aria-labelledby="titulo-atividades">
+  <h2 id="titulo-atividades">{{ pagina.paginator.count }} registro{{ pagina.paginator.count|pluralize }}</h2>
+  {% if pagina.object_list %}
+  <div class="tabela-rolagem">
+  <table class="tabela-cartoes">
+    <caption class="visualmente-oculto">Atividades, da mais recente para a mais antiga</caption>
+    <thead><tr><th scope="col">Quando</th><th scope="col">Quem</th>{% if mostrar_orgao %}<th scope="col">Órgão</th>{% endif %}<th scope="col">Ação</th><th scope="col">Detalhe</th><th scope="col">IP</th></tr></thead>
+    <tbody>{% for r in pagina %}
+      <tr>
+        <th scope="row">{{ r.momento|date:"d/m/Y H:i:s" }}</th>
+        <td data-rotulo="Quem">{{ r.usuario_rotulo|default:"anônimo" }}</td>
+        {% if mostrar_orgao %}<td data-rotulo="Órgão">{{ r.orgao|default:"—" }}</td>{% endif %}
+        <td data-rotulo="Ação">{{ r.acao_rotulo }}</td>
+        <td data-rotulo="Detalhe">{{ r.descricao|default:"—" }}</td>
+        <td data-rotulo="IP">{{ r.ip|default:"—" }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% include "_paginacao.html" %}
+  {% else %}<p class="vazio">Nenhuma atividade com estes filtros.</p>{% endif %}
+</section>
+{% endblock %}

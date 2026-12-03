@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Correção de {{ nc.resultado.criterio.codigo }}{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'auditorias:correcoes' auditoria.pk %}">Voltar ao plano de correção</a>
+<div class="cabecalho"><div>
+  <h1>Correção de {{ nc.resultado.criterio.codigo }}</h1>
+  <dl class="meta">
+    <div><dt>Critério</dt><dd>{{ nc.resultado.criterio.titulo }}</dd></div>
+    <div><dt>Página</dt><dd>{{ nc.resultado.pagina.nome_rota }}</dd></div>
+    <div><dt>Severidade</dt><dd>{{ nc.get_nivel_severidade_display }} ({{ nc.pontuacao_severidade }})</dd></div>
+  </dl>
+  <p>{{ nc.descricao_falha }}</p>
+  {% if nc.correcao_atualizada_em %}<p class="subtitulo">Última atualização em {{ nc.correcao_atualizada_em|date:"d/m/Y H:i" }}{% if nc.correcao_atualizada_por %} por {{ nc.correcao_atualizada_por.get_full_name|default:nc.correcao_atualizada_por.username }}{% endif %}.</p>{% endif %}
+</div></div>
+<form method="post" class="bloco formulario" novalidate>
+  {% csrf_token %}
+  {% include "_form_erros.html" %}
+  {{ form.situacao.as_field_group }}
+  {{ form.responsavel.as_field_group }}
+  {{ form.prazo.as_field_group }}
+  {{ form.observacao.as_field_group }}
+  <div class="acoes"><button type="submit" class="botao botao-primario">Salvar</button><a class="botao" href="{% url 'auditorias:correcoes' auditoria.pk %}">Cancelar</a></div>
+</form>
+{% endblock %}

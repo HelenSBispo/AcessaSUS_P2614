@@ -25,7 +25,11 @@ def dados_demo(transactional_db):
     # Testes transacionais esvaziam o banco ao final; recarrega os dados das migrações de dados.
     from django.apps import apps as registro
 
-    for modulo in ("apps.contas.migrations.0001_grupos_perfis", "apps.normas.migrations.0002_checklist_v1"):
+    for modulo in (
+        "apps.contas.migrations.0001_grupos_perfis",
+        "apps.normas.migrations.0002_checklist_v1",
+        "apps.normas.migrations.0004_checklist_v2_wcag22",
+    ):
         migracao = importlib.import_module(modulo)
         (getattr(migracao, "criar_grupos", None) or migracao.carregar)(registro, None)
     call_command("seed_demo", senha=SENHA, verbosity=0)
@@ -156,10 +160,11 @@ def test_fluxo_cadastro_aprovacao_e_primeiro_acesso(page, live_server, dados_dem
     page.get_by_label("Nome", exact=True).fill("Davi")
     page.get_by_label("Sobrenome").fill("Teles")
     page.get_by_label("E-mail institucional").fill("davi.teles@exemplo.org")
+    page.get_by_label("Órgão", exact=True).select_option(label="Secretaria Municipal de Saúde (fictícia) (SMS-EX)")
     page.get_by_label("Auditor", exact=True).check()
     page.get_by_role("textbox", name="Senha", exact=True).fill("Acessivel#2026x")
     page.get_by_role("textbox", name="Confirme a senha").fill("Acessivel#2026x")
-    page.get_by_label("Declaro que não registrarei").check()
+    page.get_by_label("Li e aceito o termo de uso").check()
     page.get_by_role("button", name="Enviar cadastro").click()
     page.get_by_role("heading", name="Cadastro enviado").wait_for()
 

@@ -19,9 +19,25 @@ class Auditoria(models.Model):
     auditor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="auditorias")
     base = models.ForeignKey(BaseNormativa, on_delete=models.PROTECT, related_name="auditorias", verbose_name="base normativa")
     paginas = models.ManyToManyField(Pagina, related_name="auditorias", verbose_name="páginas abrangidas")
+    colaboradores = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="auditorias_colaboracao",
+        verbose_name="coautores",
+        help_text="Auditores do mesmo órgão que também registram avaliações nesta auditoria.",
+    )
     status = models.CharField(max_length=20, choices=STATUS, default=EM_ANDAMENTO)
     data_inicio = models.DateTimeField(default=timezone.now)
     data_conclusao = models.DateTimeField(null=True, blank=True)
+    origem = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reauditorias",
+        verbose_name="auditoria anterior",
+        help_text="Preenchido quando esta auditoria é uma reauditoria.",
+    )
 
     class Meta:
         ordering = ["-data_inicio"]
@@ -32,6 +48,10 @@ class Auditoria(models.Model):
     @property
     def concluida(self) -> bool:
         return self.status == self.CONCLUIDA
+
+    def participa(self, usuario) -> bool:
+        """Responsável ou coautor: pode registrar avaliações."""
+        return self.auditor_id == usuario.pk or self.colaboradores.filter(pk=usuario.pk).exists()
 
     def obter_status(self) -> str:
         return self.status
@@ -80,7 +100,7 @@ class Auditoria(models.Model):
             output_field=IntegerField(),
         )
         return qs.annotate(rank_severidade=rank).order_by(
-            "-rank_severidade", "-nao_conformidade__pontuacao_severidade", "criterio__codigo", "pagina_id"
+            "-rank_severidade", "-nao_conformidade__pontuacao_severidade", "criterio__ordem", "criterio__codigo", "pagina_id"
         )
 
 
@@ -142,12 +162,36 @@ class NaoConformidade(models.Model):
     nivel_severidade = models.CharField(max_length=5, choices=NIVEIS, editable=False)
     criado_em = models.DateTimeField(auto_now_add=True)
 
+    # Plano de correção: acompanhado depois da conclusão, sem alterar o achado nem o relatório (RN06).
+    ABERTA, EM_CORRECAO, CORRIGIDA, NAO_SERA_CORRIGIDA = "ABERTA", "EM_CORRECAO", "CORRIGIDA", "NAO_SERA_CORRIGIDA"
+    SITUACOES_CORRECAO = [
+        (ABERTA, "Aberta"),
+        (EM_CORRECAO, "Em correção"),
+        (CORRIGIDA, "Corrigida"),
+        (NAO_SERA_CORRIGIDA, "Não será corrigida"),
+    ]
+    PENDENTES = (ABERTA, EM_CORRECAO)
+    situacao_correcao = models.CharField("situação da correção", max_length=20, choices=SITUACOES_CORRECAO, default=ABERTA)
+    responsavel_correcao = models.CharField(
+        "responsável pela correção", max_length=150, blank=True, help_text="Pessoa ou equipe que vai corrigir (pode ser externa)."
+    )
+    prazo_correcao = models.DateField("prazo", null=True, blank=True)
+    observacao_correcao = models.TextField("observação", blank=True)
+    correcao_atualizada_em = models.DateTimeField(null=True, blank=True)
+    correcao_atualizada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
     def __str__(self) -> str:
         return f"NC {self.resultado} — {self.get_nivel_severidade_display()}"
 
     def save(self, *args, **kwargs):
         self.calcular_severidade()
         super().save(*args, **kwargs)
+
+    @property
+    def atrasada(self) -> bool:
+        return bool(self.prazo_correcao and self.situacao_correcao in self.PENDENTES and self.prazo_correcao < timezone.localdate())
 
     @property
     def impacto_curto(self) -> str:
@@ -229,3 +273,36 @@ class Evidencia(models.Model):
 
     def descartar(self) -> None:
         self.delete()
+
+
+class VerificacaoAutomatica(models.Model):
+    """Varredura automática (axe-core) de uma página da auditoria. Só sugere: não registra resultado (ADR-12)."""
+
+    PENDENTE, EXECUTANDO, CONCLUIDA, FALHOU = "PENDENTE", "EXECUTANDO", "CONCLUIDA", "FALHOU"
+    SITUACOES = [(PENDENTE, "Na fila"), (EXECUTANDO, "Em execução"), (CONCLUIDA, "Concluída"), (FALHOU, "Falhou")]
+
+    auditoria = models.ForeignKey(Auditoria, on_delete=models.CASCADE, related_name="verificacoes")
+    pagina = models.ForeignKey(Pagina, on_delete=models.PROTECT, related_name="verificacoes")
+    solicitada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    situacao = models.CharField(max_length=12, choices=SITUACOES, default=PENDENTE)
+    violacoes = models.JSONField(default=list, blank=True)
+    versao_axe = models.CharField(max_length=20, blank=True)
+    erro = models.TextField(blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+    concluida_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-criada_em", "-pk"]
+        verbose_name = "verificação automática"
+        verbose_name_plural = "verificações automáticas"
+
+    def __str__(self) -> str:
+        return f"Verificação #{self.pk} de {self.pagina} ({self.get_situacao_display()})"
+
+    @property
+    def em_andamento(self) -> bool:
+        return self.situacao in (self.PENDENTE, self.EXECUTANDO)
+
+    @property
+    def total_elementos(self) -> int:
+        return sum(v.get("n_elementos", 0) for v in self.violacoes)

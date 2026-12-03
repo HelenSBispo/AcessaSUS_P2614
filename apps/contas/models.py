@@ -9,6 +9,37 @@ from django.db import models, transaction
 from django.utils import timezone
 
 
+class Orgao(models.Model):
+    """Órgão ou secretaria que usa a plataforma. Cada órgão só vê os próprios projetos e auditorias (ADR-09)."""
+
+    nome = models.CharField(max_length=150, unique=True)
+    sigla = models.CharField(max_length=30, blank=True)
+    ativo = models.BooleanField(default=True, help_text="Órgãos inativos não aparecem no autocadastro.")
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["nome"]
+        verbose_name = "órgão"
+        verbose_name_plural = "órgãos"
+
+    def __str__(self) -> str:
+        return f"{self.nome} ({self.sigla})" if self.sigla else self.nome
+
+
+class PerfilUsuario(models.Model):
+    """Dados do usuário específicos do AcessaSUS (vínculo com o órgão)."""
+
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="perfil_acessasus")
+    orgao = models.ForeignKey(Orgao, on_delete=models.PROTECT, null=True, blank=True, related_name="membros")
+
+    class Meta:
+        verbose_name = "perfil do usuário"
+        verbose_name_plural = "perfis dos usuários"
+
+    def __str__(self) -> str:
+        return f"{self.usuario} — {self.orgao or 'sem órgão'}"
+
+
 class Cadastro(models.Model):
     """Solicitação de acesso criada pelo autocadastro e analisada pelo Gestor de TI (RF007).
 
@@ -22,6 +53,7 @@ class Cadastro(models.Model):
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cadastro")
     perfil_solicitado = models.CharField("perfil solicitado", max_length=30)
     instituicao = models.CharField("instituição ou equipe", max_length=150, blank=True)
+    orgao = models.ForeignKey(Orgao, on_delete=models.PROTECT, null=True, blank=True, related_name="cadastros", verbose_name="órgão")
     situacao = models.CharField(max_length=10, choices=SITUACOES, default=PENDENTE)
     solicitado_em = models.DateTimeField(auto_now_add=True)
     analisado_por = models.ForeignKey(
@@ -95,3 +127,43 @@ class TentativaLogin(models.Model):
     @classmethod
     def limpar(cls, identificador: str) -> None:
         cls.objects.filter(identificador=cls.normalizar(identificador)).delete()
+
+
+class AceiteTermo(models.Model):
+    """Registro de que o usuário aceitou uma versão do termo de uso e da política de privacidade (LGPD art. 8º)."""
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="aceites_termo")
+    versao = models.CharField(max_length=20)
+    aceito_em = models.DateTimeField(auto_now_add=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-aceito_em"]
+        constraints = [models.UniqueConstraint(fields=["usuario", "versao"], name="aceite_unico_por_versao")]
+        verbose_name = "aceite do termo de uso"
+        verbose_name_plural = "aceites do termo de uso"
+
+    def __str__(self) -> str:
+        return f"{self.usuario} aceitou a versão {self.versao} em {self.aceito_em:%d/%m/%Y}"
+
+
+class DoisFatores(models.Model):
+    """Verificação em duas etapas por TOTP (RFC 6238), compatível com qualquer aplicativo autenticador."""
+
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="dois_fatores")
+    segredo = models.CharField(max_length=64)
+    ativo = models.BooleanField(default=False)
+    confirmado_em = models.DateTimeField(null=True, blank=True)
+    ultimo_passo = models.BigIntegerField(default=0, help_text="Último intervalo de 30 s aceito (impede reutilizar o código).")
+    codigos_recuperacao = models.JSONField(default=list, blank=True, help_text="Hashes SHA-256 dos códigos ainda não usados.")
+
+    class Meta:
+        verbose_name = "verificação em duas etapas"
+        verbose_name_plural = "verificações em duas etapas"
+
+    def __str__(self) -> str:
+        return f"2FA de {self.usuario} ({'ativa' if self.ativo else 'inativa'})"
+
+    @property
+    def codigos_restantes(self) -> int:
+        return len(self.codigos_recuperacao)

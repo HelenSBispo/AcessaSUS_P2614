@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Códigos de recuperação{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div>
+  <h1>Guarde seus códigos de recuperação</h1>
+  <p class="subtitulo">Cada código funciona uma única vez, no lugar do código do aplicativo, caso você perca o celular. Eles <strong>não serão mostrados de novo</strong>: imprima ou guarde num gerenciador de senhas.</p>
+</div></div>
+<section class="bloco" aria-labelledby="titulo-codigos">
+  <h2 id="titulo-codigos">{{ codigos|length }} códigos</h2>
+  <ul class="codigos-recuperacao">{% for c in codigos %}<li>{{ c }}</li>{% endfor %}</ul>
+  <div class="acoes"><a class="botao botao-primario" href="{% url 'contas:minha_conta' %}">Já guardei os códigos</a></div>
+</section>
+{% endblock %}

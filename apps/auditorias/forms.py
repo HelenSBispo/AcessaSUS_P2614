@@ -32,14 +32,19 @@ class NovaAuditoriaForm(SemDoisPontos, forms.Form):
     )
     base = forms.ModelChoiceField(queryset=BaseNormativa.objects.all(), label="Base normativa (versão do checklist)")
 
-    def __init__(self, *args, projeto=None, **kwargs):
+    def __init__(self, *args, projeto=None, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
+        from apps.projetos.views import projetos_visiveis
+
+        visiveis = projetos_visiveis(usuario) if usuario is not None else Projeto.objects.none()
+        self.fields["projeto"].queryset = visiveis
+        self.fields["base"].queryset = BaseNormativa.objects.filter(publicada=True)
         vigente = BaseNormativa.objects.filter(vigente=True).first()
         if vigente:
             self.fields["base"].initial = vigente
         projeto_id = self.data.get("projeto") or (projeto.pk if projeto else None)
         if projeto_id:
-            self.fields["paginas"].queryset = Pagina.objects.filter(projeto_id=projeto_id)
+            self.fields["paginas"].queryset = Pagina.objects.filter(projeto_id=projeto_id, projeto__in=visiveis)
             self.fields["projeto"].initial = projeto_id
 
 
@@ -96,3 +101,26 @@ class AvaliacaoForm(SemDoisPontos, forms.Form):
             alcance=d.get("alcance", ""),
             evidencias=evidencias,
         )
+
+
+class CorrecaoForm(SemDoisPontos, forms.Form):
+    situacao = forms.ChoiceField(label="Situação", choices=NaoConformidade.SITUACOES_CORRECAO)
+    responsavel = forms.CharField(
+        label="Responsável",
+        max_length=150,
+        required=False,
+        help_text="Pessoa ou equipe que vai corrigir, por exemplo “Fornecedor do portal”.",
+    )
+    prazo = forms.DateField(label="Prazo", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    observacao = forms.CharField(
+        label="Observação",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Obrigatória quando a falha não será corrigida.",
+    )
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("situacao") == NaoConformidade.NAO_SERA_CORRIGIDA and not dados.get("observacao", "").strip():
+            self.add_error("observacao", "Explique por que a falha não será corrigida.")
+        return dados

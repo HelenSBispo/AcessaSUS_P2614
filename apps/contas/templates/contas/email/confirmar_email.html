@@ -1,0 +1,7 @@
+{% extends "contas/email/_base.html" %}
+{% block conteudo %}
+<p style="margin:0 0 16px">Olá{% if usuario.first_name %}, {{ usuario.first_name }}{% endif %}.</p>
+<p style="margin:0 0 16px">Recebemos um pedido para trocar o e-mail da sua conta no AcessaSUS para <strong>{{ novo_email }}</strong>.</p>
+<p style="margin:24px 0"><a href="{{ link }}" style="background:#0e6b5c;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block">Confirmar novo e-mail</a></p>
+<p style="margin:0 0 16px">O link vale por 24 horas. Se você não fez esse pedido, ignore esta mensagem: nada muda na sua conta.</p>
+{% endblock %}

@@ -6,6 +6,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views import View
 
+from apps.atividades.registro import registrar
 from apps.auditorias.models import NaoConformidade
 from apps.auditorias.views import _auditoria_visivel
 from apps.contas.perfis import PermissaoMixin, negar, possui_permissao
@@ -40,6 +41,7 @@ class ConsultaView(PermissaoMixin, View):
                 "principios": CriterioNormativo.PRINCIPIOS,
                 "paginas": auditoria.paginas.all(),
                 "pode_exportar": auditoria.concluida and possui_permissao(request.user, "relatorio.exportar"),
+                "pode_reauditar": auditoria.concluida and possui_permissao(request.user, "auditoria.executar"),
                 "pendencias": [] if auditoria.concluida else auditoria.verificar_pendencias(),
             },
         )
@@ -69,6 +71,34 @@ class ExportarView(PermissaoMixin, View):
         duracao = int((time.perf_counter() - inicio) * 1000)
         Relatorio.objects.create(auditoria=auditoria, formato=formato, gerado_por=request.user, duracao_ms=duracao, reutilizado=reutilizado)
         logger.info("relatorio exportado auditoria=%s formato=%s duracao_ms=%s reutilizado=%s", auditoria.pk, formato, duracao, reutilizado)
+        registrar(request, "relatorio_exportado", f"Auditoria #{auditoria.pk} em {formato}", objeto=auditoria)
         resposta = HttpResponse(conteudo, content_type=tipo)
         resposta["Content-Disposition"] = f'attachment; filename="acessasus-auditoria-{auditoria.pk}.{formato.lower()}"'
+        return resposta
+
+
+class PlanilhaView(PermissaoMixin, View):
+    """Não conformidades e plano de correção em CSV ou XLSX (só auditoria concluída, RN06)."""
+
+    acao_requerida = "relatorio.exportar"
+    TIPOS = {
+        "csv": "text/csv; charset=utf-8",
+        "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }
+
+    def get(self, request, pk, formato):
+        from . import planilha
+
+        auditoria = _auditoria_visivel(request, pk)
+        formato = formato.lower()
+        if formato not in self.TIPOS:
+            negar(request.user, "relatorio.exportar")
+        if not auditoria.concluida:
+            messages.error(request, "A planilha só pode ser baixada de auditorias concluídas (RN06).")
+            return redirect("relatorios:consulta", pk=auditoria.pk)
+        conteudo = planilha.gerar_csv(auditoria) if formato == "csv" else planilha.gerar_xlsx(auditoria)
+        registrar(request, "planilha_exportada", f"Auditoria #{auditoria.pk} em {formato.upper()}", objeto=auditoria)
+        logger.info("planilha exportada auditoria=%s formato=%s usuario=%s", auditoria.pk, formato, request.user.pk)
+        resposta = HttpResponse(conteudo, content_type=self.TIPOS[formato])
+        resposta["Content-Disposition"] = f'attachment; filename="acessasus-auditoria-{auditoria.pk}-nao-conformidades.{formato}"'
         return resposta

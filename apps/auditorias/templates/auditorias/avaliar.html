@@ -11,6 +11,20 @@
   </dl>
 </div></div>
 <p class="nota"><strong>Como verificar.</strong> {{ criterio.orientacao_verificacao }}</p>
+{% if sugestoes.violacoes %}
+<section class="bloco sugestao-axe" aria-labelledby="titulo-sugestao">
+  <h2 id="titulo-sugestao">Alertas da verificação automática</h2>
+  <p>O axe-core encontrou problemas relacionados a este critério em {{ sugestoes.verificacao.concluida_em|date:"d/m/Y H:i" }}. Confirme manualmente antes de registrar.</p>
+  <ul>
+  {% for v in sugestoes.violacoes %}
+    <li><strong>{{ v.ajuda }}</strong> ({{ v.regra }}, impacto {{ v.impacto|default:"não informado" }}, {{ v.n_elementos }} elemento{{ v.n_elementos|pluralize }}){% if v.url_ajuda %} — <a href="{{ v.url_ajuda }}" rel="noopener noreferrer" target="_blank">documentação da regra<span class="visualmente-oculto"> {{ v.regra }} (abre em nova aba)</span></a>{% endif %}
+      {% if v.elementos %}<ul>{% for e in v.elementos|slice:":5" %}<li><code>{{ e.alvo }}</code></li>{% endfor %}</ul>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% if not nc and not form.is_bound and request.GET.sugestao != "1" %}<p><a class="botao" href="?sugestao=1">Preencher com os alertas</a></p>{% endif %}
+</section>
+{% endif %}
 
 <form method="post" enctype="multipart/form-data" class="bloco formulario" novalidate id="form-avaliacao">
   {% csrf_token %}

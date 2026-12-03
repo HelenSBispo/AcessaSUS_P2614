@@ -66,16 +66,20 @@ INSTALLED_APPS = [
     "apps.normas",
     "apps.auditorias",
     "apps.relatorios",
+    "apps.tarefas",
+    "apps.atividades",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.seguranca.CabecalhosSegurancaMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.contas.middleware.AcessoObrigatorioMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -180,8 +184,13 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "formatters": {"simples": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simples"}},
+    "formatters": {
+        "simples": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
+        "json": {"()": "config.logs.FormatadorJSON"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "json" if env_bool("ACESSASUS_LOG_JSON", False) else "simples"}
+    },
     "loggers": {
         "acessasus": {"handlers": ["console"], "level": os.environ.get("ACESSASUS_LOG_LEVEL", "INFO")},
         "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
@@ -219,3 +228,34 @@ PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # 24 horas
 # Endereço público usado nos links dos e-mails (ex.: https://acessasus.exemplo.gov.br). Vazio = host da requisição.
 ACESSASUS_URL_PUBLICA = os.environ.get("ACESSASUS_URL_PUBLICA", "").strip().rstrip("/")
 RECUPERACAO_MAX_PEDIDOS = 5  # por IP e por e-mail, na janela de LOGIN_BLOQUEIO_SEGUNDOS
+
+# Fila de tarefas (ADR-10). 0 = executa na hora (desenvolvimento); 1 = worker `processar_tarefas` (produção/Docker).
+TAREFAS_EM_SEGUNDO_PLANO = env_bool("ACESSASUS_TAREFAS_EM_SEGUNDO_PLANO", False)
+
+# Monitoramento de erros (opcional): defina SENTRY_DSN para enviar exceções ao Sentry (sem dados pessoais).
+SENTRY_DSN = os.environ.get("SENTRY_DSN", "").strip()
+if SENTRY_DSN:  # pragma: no cover - depende de serviço externo
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=os.environ.get("SENTRY_AMBIENTE", "producao"),
+        traces_sample_rate=float(os.environ.get("SENTRY_TRACES", "0") or 0),
+        send_default_pii=False,
+    )
+
+# Verificação automática com axe-core (ADR-12). Por segurança (SSRF), endereços internos são bloqueados,
+# exceto em desenvolvimento ou com ACESSASUS_VERIFICACAO_REDE_LOCAL=1.
+VERIFICACAO_PERMITIR_REDE_LOCAL = env_bool("ACESSASUS_VERIFICACAO_REDE_LOCAL", DEBUG)
+VERIFICACAO_TEMPO_LIMITE = int(os.environ.get("ACESSASUS_VERIFICACAO_TEMPO_LIMITE", "").strip() or 45)
+
+# Trilha de atividades: registros mais antigos são apagados pelo worker (LGPD: guardar só o necessário).
+ATIVIDADES_RETENCAO_DIAS = int(os.environ.get("ACESSASUS_ATIVIDADES_RETENCAO_DIAS", "").strip() or 730)
+
+# Termo de uso e política de privacidade (LGPD). Mudou o texto? Aumente a versão: todos aceitam de novo no próximo acesso.
+TERMO_VERSAO = "2026-12"
+EXIGIR_ACEITE_TERMO = env_bool("ACESSASUS_EXIGIR_ACEITE_TERMO", True)
+TROCA_EMAIL_VALIDADE = 60 * 60 * 24  # link de confirmação do novo e-mail: 24 horas
+
+# Verificação em duas etapas: "obrigatoria" exige do Gestor de TI e do administrador; "opcional" deixa a critério de cada um.
+DOIS_FATORES_GESTOR = os.environ.get("ACESSASUS_2FA_GESTOR", "").strip().lower() or ("opcional" if DEBUG else "obrigatoria")

@@ -1,0 +1,43 @@
+{% extends "base_publica.html" %}
+{% block titulo %}Termo de uso e privacidade{% endblock %}
+{% block largura %}largo{% endblock %}
+{% block conteudo %}
+<h1>Termo de uso e política de privacidade</h1>
+<p class="subtitulo">Versão {{ versao }}. Aplica-se a todas as pessoas que usam o AcessaSUS.</p>
+
+<h2>1. Para que serve o AcessaSUS</h2>
+<p>Apoiar equipes de órgãos de saúde na auditoria de acessibilidade digital de portais e serviços, com base no eMAG 3.1, na WCAG 2.2 e na ABNT NBR 17225:2025.</p>
+
+<h2>2. Compromissos de quem usa</h2>
+<ul>
+  <li>Não registrar dados pessoais de pacientes ou cidadãos (nomes, CPF, CNS, e-mails, prontuários) em URLs, descrições, evidências ou capturas de tela.</li>
+  <li>Usar a conta apenas para o trabalho no seu órgão e não compartilhar a senha.</li>
+  <li>Registrar achados verdadeiros e verificáveis.</li>
+</ul>
+
+<h2>3. Dados pessoais tratados</h2>
+<ul>
+  <li><strong>Identificação:</strong> nome, sobrenome, e-mail institucional, órgão, equipe e perfil de acesso.</li>
+  <li><strong>Segurança e trilha:</strong> data e hora de acesso, endereço IP, ações realizadas e tentativas de login, para prevenir fraudes e permitir a auditoria do uso.</li>
+  <li><strong>Autoria:</strong> quem registrou cada avaliação, evidência ou relatório.</li>
+</ul>
+<p>Não usamos cookies de publicidade nem compartilhamos dados com terceiros para fins comerciais. O único cookie é o de sessão, necessário para manter você conectado.</p>
+
+<h2>4. Finalidade e base legal</h2>
+<p>Os dados são tratados para executar a política pública de acessibilidade digital (LGPD, art. 7º, III e art. 23) e para garantir a segurança da plataforma (art. 7º, IX e art. 46).</p>
+
+<h2>5. Por quanto tempo guardamos</h2>
+<ul>
+  <li>Dados da conta: enquanto a conta existir.</li>
+  <li>Trilha de atividades: pelo prazo de retenção configurado pelo órgão (padrão de 2 anos), depois apagada automaticamente.</li>
+  <li>Auditorias e relatórios: são registros do órgão e permanecem; se você excluir a conta, deixam de identificar você.</li>
+</ul>
+
+<h2>6. Seus direitos</h2>
+<p>Em <em>Minha conta</em> você pode, a qualquer momento: corrigir nome e e-mail, baixar os seus dados pessoais em formato estruturado e excluir a sua conta. Para outras solicitações, procure o Gestor de TI do seu órgão, que atua como ponto de contato do controlador.</p>
+
+<h2>7. Segurança</h2>
+<p>Senhas guardadas com hash forte, bloqueio após tentativas de login, sessões que expiram por inatividade, verificação em duas etapas, conexões HTTPS e cópias de segurança diárias.</p>
+
+<p><a href="{% if user.is_authenticated %}{% url 'painel' %}{% else %}{% url 'contas:entrar' %}{% endif %}">Voltar</a></p>
+{% endblock %}

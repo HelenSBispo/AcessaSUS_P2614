@@ -13,6 +13,7 @@
   {{ form.esfera_orgao.as_field_group }}
   {{ form.url_base.as_field_group }}
   {{ form.descricao.as_field_group }}
+  {% if form.orgao %}{{ form.orgao.as_field_group }}{% endif %}
   <div class="acoes">
     <button type="submit" class="botao botao-primario">{% if object %}Salvar alterações{% else %}Salvar projeto{% endif %}</button>
     <a class="botao" href="{% if object %}{% url 'projetos:detalhe' object.pk %}{% else %}{% url 'projetos:lista' %}{% endif %}">Cancelar</a>

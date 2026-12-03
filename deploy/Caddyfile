@@ -1,6 +1,10 @@
-# Proxy reverso com TLS para a demonstração (DT-02). "tls internal" usa a CA local do Caddy.
-localhost {
-	tls internal
-	encode gzip
-	reverse_proxy web:8000
+# Proxy reverso com TLS (DT-02).
+# - ACESSASUS_DOMINIO com um domínio público: o Caddy obtém e renova o certificado Let's Encrypt sozinho.
+# - Sem domínio (localhost): o Caddy usa a autoridade certificadora local dele.
+{$ACESSASUS_DOMINIO:localhost} {
+	encode zstd gzip
+	header -Server
+	reverse_proxy web:8000 {
+		header_up X-Forwarded-Proto {scheme}
+	}
 }

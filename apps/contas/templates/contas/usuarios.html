@@ -3,7 +3,7 @@
 {% block conteudo %}
 <div class="cabecalho"><div>
   <h1>Usuários e cadastros</h1>
-  <p class="subtitulo">Aprove pedidos de acesso e ajuste o perfil de quem já usa a plataforma.</p>
+  <p class="subtitulo">Aprove pedidos de acesso e ajuste o perfil de quem já usa a plataforma{% if orgao and not mostrar_orgao %} em <strong>{{ orgao }}</strong>{% endif %}.</p>
 </div></div>
 
 <section class="bloco" aria-labelledby="titulo-pendentes">
@@ -12,12 +12,12 @@
   <div class="tabela-rolagem">
   <table class="tabela-cartoes">
     <caption class="visualmente-oculto">Cadastros aguardando aprovação</caption>
-    <thead><tr><th scope="col">Pessoa</th><th scope="col">Instituição</th><th scope="col">Pedido em</th><th scope="col">Decisão</th></tr></thead>
+    <thead><tr><th scope="col">Pessoa</th><th scope="col">Órgão e equipe</th><th scope="col">Pedido em</th><th scope="col">Decisão</th></tr></thead>
     <tbody>
     {% for c in pendentes %}
       <tr>
         <th scope="row">{{ c.usuario.get_full_name }}<br><span class="url">{{ c.usuario.email }}</span></th>
-        <td data-rotulo="Instituição">{{ c.instituicao|default:"não informada" }}</td>
+        <td data-rotulo="Órgão e equipe">{{ c.orgao|default:"sem órgão" }}{% if c.instituicao %}<br><span class="url">{{ c.instituicao }}</span>{% endif %}</td>
         <td data-rotulo="Pedido em">{{ c.solicitado_em|date:"d/m/Y H:i" }}</td>
         <td>
           <form method="post" action="{% url 'contas:analisar_cadastro' c.pk %}" class="acoes">
@@ -42,7 +42,7 @@
 
 <section class="bloco" aria-labelledby="titulo-usuarios">
   <div class="bloco-cabecalho">
-    <h2 id="titulo-usuarios">Todos os usuários</h2>
+    <h2 id="titulo-usuarios">{% if mostrar_orgao %}Todos os usuários{% else %}Usuários do órgão{% endif %}</h2>
     <form method="get" class="busca" role="search" aria-label="Buscar usuários">
       <label for="busca-usuario" class="visualmente-oculto">Buscar por nome ou e-mail</label>
       <input type="search" id="busca-usuario" name="q" value="{{ busca }}" placeholder="Nome ou e-mail">
@@ -52,11 +52,12 @@
   <div class="tabela-rolagem">
   <table class="tabela-cartoes">
     <caption class="visualmente-oculto">Usuários cadastrados</caption>
-    <thead><tr><th scope="col">Pessoa</th><th scope="col">Perfil</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead>
+    <thead><tr><th scope="col">Pessoa</th>{% if mostrar_orgao %}<th scope="col">Órgão</th>{% endif %}<th scope="col">Perfil</th><th scope="col">Situação</th><th scope="col">Ação</th></tr></thead>
     <tbody>
     {% for u in pagina %}
       <tr>
         <th scope="row">{{ u.get_full_name|default:u.username }}<br><span class="url">{{ u.email|default:u.username }}</span></th>
+        {% if mostrar_orgao %}<td data-rotulo="Órgão">{{ u.perfil_acessasus.orgao|default:"sem órgão" }}</td>{% endif %}
         <td data-rotulo="Perfil">{{ u.perfil|default:"sem perfil" }}</td>
         <td data-rotulo="Situação">{% if u.is_active %}<span class="selo selo-ok">Ativa</span>{% elif u.cadastro.pendente %}<span class="selo selo-media">Aguardando aprovação</span>{% else %}<span class="selo selo-na">Inativa</span>{% endif %}</td>
         <td>{% if u.cadastro.pendente %}Analise no quadro acima{% else %}<a href="{% url 'contas:alterar_usuario' u.pk %}">Alterar acesso<span class="visualmente-oculto"> de {{ u.get_full_name|default:u.username }}</span></a>{% endif %}</td>

@@ -21,3 +21,5 @@ STORAGES = {
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 DEFAULT_FROM_EMAIL = "AcessaSUS <noreply@acessasus.local>"
 ACESSASUS_URL_PUBLICA = ""
+EXIGIR_ACEITE_TERMO = False  # os testes específicos de LGPD ligam
+DOIS_FATORES_GESTOR = "opcional"

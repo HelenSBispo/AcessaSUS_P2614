@@ -1,0 +1,7 @@
+{% autoescape off %}Olá{% if usuario.first_name %}, {{ usuario.first_name }}{% endif %}.
+
+O e-mail da sua conta no AcessaSUS foi alterado de {{ antigo }} para {{ usuario.email }}.
+Se não foi você, procure imediatamente o Gestor de TI do seu órgão.
+
+Equipe AcessaSUS
+{% endautoescape %}

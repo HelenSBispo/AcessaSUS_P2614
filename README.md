@@ -9,7 +9,7 @@ Projeto Integrador da disciplina **COMP0503 — Engenharia de Software** (DCOMP/
 | Gustavo de Jesus Rodrigues | Helen da Silva Bispo |
 | Pietro Oliveira Lima | |
 
-**Versão atual: v1.1.0** (P4 + recuperação de senha por e-mail funcionando). Mudanças em [`CHANGELOG.md`](CHANGELOG.md).
+**Versão atual: v2.0.0** — checklist WCAG 2.2 A/AA completo, vários órgãos, plano de correção, reauditoria, verificação automática, verificação em duas etapas e LGPD. Mudanças em [`CHANGELOG.md`](CHANGELOG.md).
 
 ## O que o produto faz
 
@@ -19,10 +19,17 @@ Projeto Integrador da disciplina **COMP0503 — Engenharia de Software** (DCOMP/
 | RF006 | Recuperação de senha por e-mail (link de uso único, válido por 24 h), limite de pedidos por IP e por e-mail, envio do link pelo Gestor de TI; SMTP com STARTTLS (587) ou SSL (465) e diagnóstico `testar_email` | `apps/contas/email.py`, `templates/registration` |
 | RF007 / UC-07 | Criar conta pela interface; conta fica inativa até o Gestor de TI aprovar e escolher o perfil; gestão de perfis e contas (ADR-08); avisos por e-mail ao Gestor (novo cadastro) e ao solicitante (aprovado/recusado) | `apps/contas` |
 | RF001 / UC-01 | Cadastro, edição e remoção de projetos e páginas (páginas já auditadas são preservadas); recusa de URL com dado pessoal — nome de parâmetro ou valor com formato de CPF, CNS ou e-mail (RN04) | `apps/projetos` |
-| RF002 / UC-02 | Auditoria guiada pelo checklist v1.0 (8 critérios eMAG/WCAG), N/A com justificativa, conclusão só sem pendências | `apps/auditorias`, `apps/normas` |
+| RF002 / UC-02 | Auditoria guiada pelo checklist v2.0 (os 55 critérios WCAG 2.2 A/AA com correspondência eMAG 3.1), N/A com justificativa, conclusão só sem pendências; coautores do mesmo órgão | `apps/auditorias`, `apps/normas` |
+| Checklist | Versões do checklist: consulta para todos; rascunho editável e publicação (imutável) pelo Gestor de TI; uma versão vigente | `apps/normas` |
+| Verificação automática | axe-core no Chromium sem interface aponta alertas por critério e pode pré-preencher a avaliação; proteção contra SSRF (ADR-12) | `apps/auditorias/verificacao.py` |
 | RF003 / UC-03 | Não conformidade com evidências (captura PNG/JPG ≤ 5 MB, código, URL ou observação textual — RN02); capturas visíveis só para quem pode ver a auditoria | `apps/auditorias` |
 | RF004 | Severidade por impacto × alcance com piso por impacto (RN03), prévia ao vivo e matriz das 12 combinações na tela | `apps/severidade/regra.py` |
-| RF005 / UC-04 / UC-05 | Consulta ordenada por severidade e exportação HTML/PDF só de auditoria concluída (RN06); documento gerado uma vez e reutilizado (ADR-05) | `apps/relatorios` |
+| RF005 / UC-04 / UC-05 | Consulta ordenada por severidade e exportação HTML/PDF só de auditoria concluída (RN06); documento gerado uma vez e reutilizado (ADR-05); planilha CSV/Excel | `apps/relatorios` |
+| Acompanhamento | Plano de correção (situação, responsável, prazo, atrasos), reauditoria que confirma ou reabre correções, comparação corrigidas × persistentes × novas e evolução do projeto | `apps/auditorias/acompanhamento.py` |
+| Órgãos | Vários órgãos na mesma instalação, cada um vê só os próprios dados; administrador da plataforma gerencia os órgãos (ADR-09) | `apps/contas` |
+| Governança | Trilha de atividades por órgão (filtros, CSV, retenção), termo de uso com aceite versionado, Minha conta com correção de dados, exportação JSON e exclusão por anonimização (LGPD) | `apps/atividades`, `apps/contas/lgpd.py` |
+| Segurança | Verificação em duas etapas (TOTP) obrigatória para Gestor de TI e administrador em produção, CSP com nonce, bloqueio por tentativas (ADR-11) | `apps/contas/dois_fatores.py`, `config/seguranca.py` |
+| Operação | Fila de tarefas no PostgreSQL com worker e novas tentativas (ADR-10), e-mail em segundo plano, backup diário, HTTPS com Let's Encrypt, Sentry e log JSON opcionais | `apps/tarefas`, `docker-compose*.yml` |
 
 ## Como executar (desenvolvimento, SQLite)
 
@@ -44,7 +51,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env               # Windows: copy .env.example .env
 python manage.py migrate
-python manage.py seed_demo         # usuários e auditorias de exemplo (dados sintéticos)
+python manage.py seed_demo         # usuários e auditorias de exemplo (dados sintéticos); --reauditoria inclui uma reauditoria
 python manage.py runserver
 ```
 
@@ -54,9 +61,12 @@ Acesse http://localhost:8000 com os usuários de teste (dados fictícios, sem va
 |---|---|---|
 | Auditor | `auditora@exemplo.org` | `Demo@AcessaSUS2026` |
 | Gestor de TI | `gestor@exemplo.org` | `Demo@AcessaSUS2026` |
+| Administrador da plataforma (órgãos, `/admin/`) | `admin@exemplo.org` | `Demo@AcessaSUS2026` |
 | Cadastro aguardando aprovação | `beatriz.rocha@exemplo.org` | `Demo@AcessaSUS2026` |
 
-Administração (critérios, versões do checklist, usuários): `python manage.py createsuperuser` e http://localhost:8000/admin/.
+Com `DJANGO_DEBUG=0` (Docker), o Gestor de TI e o administrador configuram a **verificação em duas etapas** no primeiro acesso (aplicativo autenticador no celular). Para uma demonstração sem celular, defina `ACESSASUS_2FA_GESTOR=opcional` no `.env`.
+
+Outro administrador: `python manage.py createsuperuser`. O `/admin/` do Django usa a mesma tela de entrada.
 
 ## Configurar o e-mail (recuperação de senha e avisos de cadastro)
 
@@ -100,20 +110,32 @@ Por segurança, a tela "Esqueci minha senha" sempre mostra a mesma confirmação
 ## Como executar com Docker (homologação/demonstração, PostgreSQL)
 
 ```bash
-cp .env.example .env    # defina DJANGO_SECRET_KEY, POSTGRES_PASSWORD e DJANGO_DEBUG=0
+cp .env.example .env    # defina DJANGO_SECRET_KEY, POSTGRES_PASSWORD, DJANGO_DEBUG=0 e o e-mail
 docker compose up --build -d
 docker compose exec web python manage.py seed_demo
 ```
 
-Health check: http://localhost:8000/saude/ → `{"status": "ok", "banco": "ok"}`.
+Serviços: `web` (Gunicorn), `worker` (fila: e-mails e verificações automáticas), `db` (PostgreSQL) e `backup` (cópia diária em `./backups`, com retenção de `BACKUP_RETENCAO_DIAS`). Health check: http://localhost:8000/saude/ → banco e situação da fila.
 
-Com HTTPS (DT-02, Caddy com certificado local; Docker Compose 2.24+):
+**HTTPS** (Docker Compose 2.24+). Com um domínio apontando para o servidor e as portas 80/443 abertas, o Caddy obtém e renova o certificado Let's Encrypt sozinho:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.https.yml up --build -d   # https://localhost
+# no .env: ACESSASUS_DOMINIO=acessasus.seu-orgao.gov.br   (vazio = https://localhost com certificado local)
+docker compose -f docker-compose.yml -f docker-compose.https.yml up --build -d
 ```
 
-Backup e restauração do banco e do volume de evidências/relatórios: `./scripts/backup.sh` e `./scripts/restaurar.sh backups/<pasta>`.
+Depois de confirmar que o HTTPS funciona, aumente `DJANGO_HSTS_SECONDS` para `31536000`.
+
+Backup manual e restauração: `./scripts/backup.sh` e `./scripts/restaurar.sh backups/<pasta>`. Monitoramento: defina `SENTRY_DSN` (erros, sem dados pessoais) e `ACESSASUS_LOG_JSON=1` (logs estruturados). A imagem inclui o Chromium da verificação automática; para uma imagem menor sem ele, `docker compose build --build-arg VERIFICACAO=0`.
+
+## Como usar (fluxo completo)
+
+1. **Administrador** cadastra os órgãos (menu Órgãos). Pessoas pedem acesso em *Criar conta* escolhendo o órgão; o **Gestor de TI** do órgão aprova em *Usuários*.
+2. **Auditor** cadastra o projeto e as páginas, inicia a auditoria (checklist vigente) e, se quiser, adiciona coautores.
+3. Em cada página, *Verificar esta página* roda o axe-core e marca os critérios com alertas; o auditor avalia cada critério (Conforme, Não Conforme com evidência e severidade, ou Não Aplicável).
+4. Ao concluir, o relatório fica disponível em HTML/PDF e planilha, e começa o **plano de correção** (situação, responsável, prazo).
+5. Depois das correções, *Reauditar* cria uma nova auditoria; ao concluí-la, as correções confirmadas e as reabertas entram no plano anterior, e a *Comparação* e a *Evolução* do projeto mostram o progresso.
+6. O Gestor de TI acompanha tudo pelo painel (prazos vencidos), pela *Evolução* e pela *Trilha de atividades*; novas versões do checklist são criadas e publicadas em *Checklist*.
 
 Se a regra de severidade mudar (ex.: após validação com auditores), recalcule os valores gravados e invalide os relatórios gerados:
 
@@ -122,26 +144,29 @@ python manage.py recalcular_severidade --simular   # mostra o que mudaria
 python manage.py recalcular_severidade
 ```
 
-Indicadores dos objetivos OBJ01–OBJ03 (P1 §4.2.1): `python manage.py medir_objetivos`.
+Indicadores dos objetivos OBJ01–OBJ03 (P1 §4.2.1): `python manage.py medir_objetivos`. Trilha de atividades antiga: `python manage.py limpar_atividades` (o worker já faz isso sozinho).
 
 ## Testes e qualidade
 
 ```bash
 ruff check . && ruff format --check .     # lint e formatação
-pytest -m "not e2e" --cov                 # unitários e integração (192 testes; os de PDF são pulados se faltar o Pango)
-playwright install chromium && pytest -m e2e   # navegador: axe-core em 23 varreduras, teclado, cadastro→aprovação, recuperação de senha
+pytest -m "not e2e" --cov                 # unitários e integração (378 testes, cobertura ≥ 90%; os de PDF são pulados se faltar o Pango)
+playwright install chromium && pytest -m e2e   # navegador (19 testes): axe-core em 44 telas, reflow a 320 px, teclado, cadastro→aprovação, verificação automática real
 ```
 
-A integração contínua (`.github/workflows/ci.yml`) executa lint, testes com PostgreSQL, verificação de acessibilidade e build da imagem Docker a cada push e pull request na `main`.
+A integração contínua (`.github/workflows/ci.yml`) executa lint, testes com PostgreSQL e cobertura mínima de 90%, verificação de acessibilidade, validação do `docker-compose` e build da imagem Docker a cada push e pull request na `main`.
 
 ## Estrutura
 
 ```
 config/            configurações (variáveis de ambiente), URLs, WSGI
-apps/contas/       autenticação, recuperação de senha, e-mail (SMTP, avisos, testar_email), autocadastro, aprovação, perfis (RN05)
+apps/contas/       autenticação, duas etapas (TOTP), e-mail, autocadastro, órgãos, perfis (RN05), LGPD e termo de uso
 apps/projetos/     Projeto, Página, validação de URL (RN04)
-apps/normas/       BaseNormativa, CriterioNormativo, checklist v1.0 (migração de dados)
-apps/auditorias/   Auditoria, ResultadoChecklist, NaoConformidade, Evidencia, serviços transacionais
+apps/normas/       BaseNormativa, CriterioNormativo, checklists v1.0 e v2.0 (WCAG 2.2 A/AA) e gestão de versões
+apps/auditorias/   Auditoria, ResultadoChecklist, NaoConformidade, Evidencia, verificação automática (axe),
+                   plano de correção, reauditoria, comparação e evolução
+apps/atividades/   trilha de atividades por órgão, com retenção
+apps/tarefas/      fila de tarefas no banco e worker processar_tarefas (ADR-10)
 apps/severidade/   regra de severidade pura, sem Django (ADR-06)
 apps/relatorios/   consulta por severidade, exportação HTML/PDF e documento reutilizado (ADR-05)
 templates/, static/  interface acessível renderizada no servidor (templates/registration: telas e e-mail de recuperação)
@@ -150,8 +175,8 @@ docs/adr/          registros de decisão arquitetural
 docs/acessibilidade/  procedimento e registros de verificação (RNF002)
 docs/medicoes/     ensaio de carga (RNF003) — script e resultados P3 × P4
 docs/demo/         roteiro da demonstração
-scripts/           backup e restauração (DT-07) e dev.ps1 (execução no Windows)
-deploy/            Caddyfile do proxy HTTPS (DT-02)
+scripts/           backup manual e agendado, restauração (DT-07) e dev.ps1 (execução no Windows)
+deploy/            Caddyfile do proxy HTTPS com Let's Encrypt (DT-02)
 ```
 
 ## Documentação do projeto

@@ -12,12 +12,16 @@
       <div><dt>Auditor(a)</dt><dd>{{ auditoria.auditor.get_full_name|default:auditoria.auditor.username }}</dd></div>
     </dl>
   </div>
-  {% if pode_exportar %}
   <div class="acoes">
+    {% if pode_exportar %}
     <form method="post" action="{% url 'relatorios:exportar' auditoria.pk 'html' %}">{% csrf_token %}<button class="botao" type="submit">Baixar HTML</button></form>
     <form method="post" action="{% url 'relatorios:exportar' auditoria.pk 'pdf' %}">{% csrf_token %}<button class="botao botao-primario" type="submit">Baixar PDF</button></form>
+    <a class="botao" href="{% url 'relatorios:planilha' auditoria.pk 'xlsx' %}">Planilha (Excel)</a>
+    {% endif %}
+    {% if auditoria.concluida %}<a class="botao" href="{% url 'auditorias:correcoes' auditoria.pk %}">Plano de correção</a>{% endif %}
+    {% if auditoria.origem_id %}<a class="botao" href="{% url 'auditorias:comparacao' auditoria.pk %}">Comparar com a anterior</a>{% endif %}
+    {% if pode_reauditar %}<form method="post" action="{% url 'auditorias:reauditar' auditoria.pk %}">{% csrf_token %}<button class="botao" type="submit">Reauditar</button></form>{% endif %}
   </div>
-  {% endif %}
 </div>
 {% if not auditoria.concluida %}
 <p class="nota" role="status">O relatório pode ser baixado quando a auditoria for concluída. Faltam {{ pendencias|length }} avaliaç{{ pendencias|length|pluralize:"ão,ões" }}.</p>

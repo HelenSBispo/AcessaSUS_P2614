@@ -11,15 +11,16 @@ class CriterioNormativo(models.Model):
         ("ROBUSTO", "Robusto"),
     ]
 
-    codigo = models.CharField(max_length=10, unique=True)
+    codigo = models.CharField(max_length=10, help_text="Único dentro de cada versão do checklist, por exemplo 1.4.3.")
     titulo = models.CharField(max_length=200)
     orientacao_verificacao = models.TextField("orientação de verificação")
     principio = models.CharField(max_length=20, choices=PRINCIPIOS)
     referencias_normativas = models.CharField("referências normativas", max_length=200)
     nivel_exigido = models.CharField("nível WCAG", max_length=3)
+    ordem = models.PositiveIntegerField(default=0, help_text="Posição na lista (1.4.10 vem depois de 1.4.2).")
 
     class Meta:
-        ordering = ["codigo"]
+        ordering = ["ordem", "codigo"]
         verbose_name = "critério normativo"
         verbose_name_plural = "critérios normativos"
 
@@ -29,6 +30,25 @@ class CriterioNormativo(models.Model):
     def obter_detalhes_diretriz(self) -> str:
         return f"{self.referencias_normativas} (nível {self.nivel_exigido})"
 
+    @staticmethod
+    def ordem_do_codigo(codigo: str) -> int:
+        """Ordem natural: 1.4.10 → 10410; C07 → 7. Códigos fora do padrão vão para o fim."""
+        import re
+
+        partes = [int(n) for n in re.findall(r"\d+", codigo)][:3]
+        if not partes:
+            return 999999
+        while len(partes) < 3:
+            partes.insert(0, 0)
+        return partes[0] * 10000 + partes[1] * 100 + partes[2]
+
+    def codigos_wcag(self) -> set[str]:
+        """Critérios de sucesso WCAG (ex.: {"1.4.3"}) citados no código ou nas referências."""
+        import re
+
+        texto = f"{self.codigo} {self.referencias_normativas}"
+        return set(re.findall(r"(?<![\d.])[1-4]\.\d{1,2}\.\d{1,2}(?![\d.])", texto))
+
 
 class BaseNormativa(models.Model):
     """Versão do checklist aplicada em uma auditoria (DM-03)."""
@@ -36,7 +56,10 @@ class BaseNormativa(models.Model):
     nome = models.CharField(max_length=150)
     versao = models.CharField(max_length=20)
     data_publicacao = models.DateField()
-    vigente = models.BooleanField(default=False)
+    vigente = models.BooleanField(default=False, help_text="Versão sugerida ao iniciar uma auditoria (só uma por vez).")
+    publicada = models.BooleanField(default=True, help_text="Rascunhos podem ser editados, mas não usados em auditorias.")
+    descricao = models.TextField("descrição", blank=True, help_text="O que mudou nesta versão.")
+    origem = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="derivadas")
     criterios = models.ManyToManyField(CriterioNormativo, related_name="bases")
 
     class Meta:
@@ -49,3 +72,11 @@ class BaseNormativa(models.Model):
 
     def listar_criterios(self):
         return self.criterios.all()
+
+    @property
+    def rascunho(self) -> bool:
+        return not self.publicada
+
+    @property
+    def em_uso(self) -> bool:
+        return self.auditorias.exists()

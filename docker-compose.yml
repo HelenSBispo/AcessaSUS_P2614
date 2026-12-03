@@ -1,4 +1,19 @@
-# Ambiente de homologação/demonstração (C2: Aplicação Web + PostgreSQL + volume de evidências)
+# Homologação/produção: aplicação web + worker da fila + PostgreSQL + backup diário (ADR-07, ADR-10).
+#   cp .env.example .env   (DJANGO_DEBUG=0, DJANGO_SECRET_KEY, POSTGRES_PASSWORD, e-mail)
+#   docker compose up --build -d
+# Com HTTPS e domínio próprio: docker compose -f docker-compose.yml -f docker-compose.https.yml up --build -d
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    POSTGRES_DB: acessasus
+    POSTGRES_HOST: db
+    DJANGO_MEDIA_ROOT: /app/media
+    ACESSASUS_TAREFAS_EM_SEGUNDO_PLANO: "1"
+  volumes:
+    - evidencias:/app/media
+  restart: unless-stopped
+
 services:
   db:
     image: postgres:16-alpine
@@ -12,21 +27,43 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-acessasus} -d acessasus"]
       interval: 5s
       retries: 10
+    restart: unless-stopped
 
   web:
-    build: .
-    env_file: .env
-    environment:
-      POSTGRES_DB: acessasus
-      POSTGRES_HOST: db
-      DJANGO_MEDIA_ROOT: /app/media
+    <<: *app
     ports:
       - "8000:8000"
-    volumes:
-      - evidencias:/app/media
     depends_on:
       db:
         condition: service_healthy
+
+  # Executa e-mails e verificações automáticas em segundo plano, com novas tentativas.
+  worker:
+    <<: *app
+    command: ["python", "manage.py", "processar_tarefas"]
+    healthcheck:
+      disable: true
+    depends_on:
+      web:
+        condition: service_healthy
+
+  # Backup diário do banco e das evidências em ./backups, com retenção (padrão: 14 dias).
+  backup:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-acessasus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      BACKUP_INTERVALO_HORAS: ${BACKUP_INTERVALO_HORAS:-24}
+      BACKUP_RETENCAO_DIAS: ${BACKUP_RETENCAO_DIAS:-14}
+    entrypoint: ["sh", "/scripts/backup-agendado.sh"]
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+      - evidencias:/media:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
 
   # Caixa de e-mail local para testar a recuperação de senha sem SMTP real:
   #   docker compose --profile email up -d   →  interface em http://localhost:8025

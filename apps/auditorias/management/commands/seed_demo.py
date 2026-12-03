@@ -14,17 +14,17 @@ from django.db import transaction
 
 from apps.auditorias.models import Evidencia, ResultadoChecklist
 from apps.auditorias.servicos import DadosAvaliacao, concluir_auditoria, iniciar_auditoria, registrar_avaliacao
-from apps.contas.models import Cadastro
-from apps.contas.perfis import AUDITOR, GESTOR_TI
+from apps.contas.models import Cadastro, Orgao
+from apps.contas.perfis import AUDITOR, GESTOR_TI, definir_orgao
 from apps.contas.servicos import solicitar_cadastro
 from apps.normas.models import BaseNormativa
 from apps.projetos.models import Projeto
 
 NC_EXEMPLO = {
-    "C02": ("Calendário de datas não recebe foco pelo teclado.", "CRITICO", "PARCIAL"),
-    "C05": ("Texto de instruções com contraste 2,6:1 (mínimo 4,5:1).", "MEDIO", "GLOBAL"),
-    "C03": ("Links “clique aqui” sem contexto.", "BAIXO", "PARCIAL"),
-    "C04": ("Botão “Confirmar agendamento” é imagem sem texto alternativo.", "CRITICO", "PONTUAL"),
+    "2.1.1": ("Calendário de datas não recebe foco pelo teclado.", "CRITICO", "PARCIAL"),
+    "1.4.3": ("Texto de instruções com contraste 2,6:1 (mínimo 4,5:1).", "MEDIO", "GLOBAL"),
+    "2.4.4": ("Links “clique aqui” sem contexto.", "BAIXO", "PARCIAL"),
+    "1.1.1": ("Botão “Confirmar agendamento” é imagem sem texto alternativo.", "CRITICO", "PONTUAL"),
 }
 
 
@@ -52,13 +52,13 @@ def dados_exemplo(criterio, pagina) -> DadosAvaliacao:
     nc = NC_EXEMPLO.get(criterio.codigo) if pagina.nome_rota == "Agendar exame" else None
     if nc:
         evidencias = [(Evidencia.OBSERVACAO, "Verificado com NVDA + Firefox no ambiente de exemplo.", None)]
-        if criterio.codigo == "C04":
+        if criterio.codigo == "1.1.1":
             evidencias += [
                 (Evidencia.CODIGO, '<button><img src="confirmar.png"></button>', None),
                 (Evidencia.CAPTURA, "", captura_sintetica()),
             ]
         return DadosAvaliacao(status=ResultadoChecklist.NAO_CONFORME, descricao=nc[0], impacto=nc[1], alcance=nc[2], evidencias=evidencias)
-    if criterio.codigo == "C08" and pagina.nome_rota == "Página inicial":
+    if criterio.codigo == "3.3.1" and pagina.nome_rota == "Página inicial":
         return DadosAvaliacao(status=ResultadoChecklist.NAO_APLICAVEL, justificativa="A página inicial não possui formulário.")
     return DadosAvaliacao(status=ResultadoChecklist.CONFORME)
 
@@ -68,8 +68,18 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--senha", default=os.environ.get("DEMO_SENHA", "Demo@AcessaSUS2026"))
+        parser.add_argument(
+            "--reauditoria",
+            action="store_true",
+            help="Também cria uma reauditoria concluída (2 falhas corrigidas, 2 persistentes) para mostrar comparação e evolução.",
+        )
 
-    def _usuarios(self, senha):
+    def _orgaos(self):
+        principal, _ = Orgao.objects.get_or_create(nome="Secretaria Municipal de Saúde (fictícia)", defaults={"sigla": "SMS-EX"})
+        Orgao.objects.get_or_create(nome="Secretaria Estadual de Saúde (fictícia)", defaults={"sigla": "SES-EX"})
+        return principal
+
+    def _usuarios(self, senha, orgao):
         User = get_user_model()
         usuarios = {}
         for email, nome, sobrenome, grupo in [
@@ -81,10 +91,18 @@ class Command(BaseCommand):
                 u.set_password(senha)
                 u.save()
             u.groups.add(Group.objects.get_or_create(name=grupo)[0])
+            definir_orgao(u, orgao)
             usuarios[grupo] = u
+        admin, criado = User.objects.get_or_create(
+            username="admin@exemplo.org",
+            defaults={"email": "admin@exemplo.org", "first_name": "Administração", "is_staff": True, "is_superuser": True},
+        )
+        if criado:
+            admin.set_password(senha)
+            admin.save()
         return usuarios
 
-    def _auditorias(self, auditora):
+    def _auditorias(self, auditora, orgao):
         base = BaseNormativa.objects.get(vigente=True)
         projeto, _ = Projeto.objects.get_or_create(
             nome="Agendamento de Exames (exemplo)",
@@ -93,6 +111,7 @@ class Command(BaseCommand):
                 "url_base": "https://saude.exemplo.gov.br",
                 "descricao": "Portal fictício para demonstração.",
                 "criado_por": auditora,
+                "orgao": orgao,
             },
         )
         if not projeto.paginas.exists():
@@ -112,6 +131,7 @@ class Command(BaseCommand):
                 "esfera_orgao": "Secretaria Municipal de Saúde (fictícia)",
                 "url_base": "https://portal.exemplo.gov.br",
                 "criado_por": auditora,
+                "orgao": orgao,
             },
         )
         if not projeto2.paginas.exists():
@@ -120,9 +140,34 @@ class Command(BaseCommand):
         iniciar_auditoria(projeto2, projeto2.paginas.all(), base, auditora)
 
     @transaction.atomic
-    def handle(self, *args, senha, **options):
-        usuarios = self._usuarios(senha)
-        self._auditorias(usuarios[AUDITOR])
+    def _reauditoria(self, auditora):
+        """Reauditoria concluída da auditoria de exemplo: 1.1.1 e 2.4.4 corrigidas; 2.1.1 e 1.4.3 persistem."""
+        from apps.auditorias.acompanhamento import aplicar_reauditoria, iniciar_reauditoria
+        from apps.auditorias.models import Auditoria
+
+        anterior = Auditoria.objects.filter(auditor=auditora, status=Auditoria.CONCLUIDA, origem__isnull=True).order_by("pk").first()
+        if anterior is None or anterior.reauditorias.exists():
+            return
+        nova = iniciar_reauditoria(anterior, auditora)
+        for pagina in nova.paginas.all():
+            for criterio in nova.base.criterios.all():
+                dados = dados_exemplo(criterio, pagina)
+                if criterio.codigo in ("1.1.1", "2.4.4"):
+                    dados = DadosAvaliacao(status=ResultadoChecklist.CONFORME)
+                registrar_avaliacao(nova, criterio, pagina, auditora, dados)
+        concluir_auditoria(nova)
+        aplicar_reauditoria(nova, auditora)
+
+    def handle(self, *args, senha, reauditoria=False, **options):
+        from apps.contas.lgpd import registrar_aceite
+
+        orgao = self._orgaos()
+        usuarios = self._usuarios(senha, orgao)
+        for u in get_user_model().objects.filter(username__in=["auditora@exemplo.org", "gestor@exemplo.org", "admin@exemplo.org"]):
+            registrar_aceite(u)
+        self._auditorias(usuarios[AUDITOR], orgao)
+        if reauditoria:
+            self._reauditoria(usuarios[AUDITOR])
         if not Cadastro.objects.filter(usuario__username="beatriz.rocha@exemplo.org").exists():
             solicitar_cadastro(
                 email="beatriz.rocha@exemplo.org",
@@ -130,8 +175,11 @@ class Command(BaseCommand):
                 nome="Beatriz",
                 sobrenome="Rocha",
                 perfil=AUDITOR,
+                orgao=orgao,
                 instituicao="Equipe de UX (fictícia)",
             )
         self.stdout.write(
-            self.style.SUCCESS("Dados de demonstração criados: auditora, gestor e um cadastro pendente (beatriz.rocha@exemplo.org).")
+            self.style.SUCCESS(
+                "Dados de demonstração criados: órgãos, auditora, gestor, administrador e um cadastro pendente (beatriz.rocha@exemplo.org)."
+            )
         )

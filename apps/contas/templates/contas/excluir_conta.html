@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir minha conta{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'contas:minha_conta' %}">Voltar para Minha conta</a>
+<div class="cabecalho"><div><h1>Excluir minha conta</h1></div></div>
+<section class="bloco">
+  <p>Ao excluir a conta:</p>
+  <ul>
+    <li>você não conseguirá mais entrar no AcessaSUS;</li>
+    <li>seu nome, e-mail, aceites e endereços IP são removidos de forma definitiva;</li>
+    <li>as auditorias, avaliações e relatórios de que você participou continuam existindo, porque são registros do órgão, mas passam a mostrar “Usuário removido”.</li>
+  </ul>
+  {% if unico_gestor %}
+  <p class="erro-geral" role="alert">Você é o único Gestor de TI ativo do seu órgão. Aprove outro Gestor de TI antes de excluir a sua conta.</p>
+  {% else %}
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "_form_erros.html" %}
+    {{ form.senha_atual.as_field_group }}
+    <div class="opcao">{{ form.confirmo }}<label for="{{ form.confirmo.id_for_label }}">{{ form.confirmo.label }}</label></div>
+    {% if form.confirmo.errors %}<p class="aviso-campo-cliente" id="erro-confirmo">{{ form.confirmo.errors.0 }}</p>{% endif %}
+    <div class="acoes"><button type="submit" class="botao botao-perigo">Excluir definitivamente</button><a class="botao" href="{% url 'contas:minha_conta' %}">Cancelar</a></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

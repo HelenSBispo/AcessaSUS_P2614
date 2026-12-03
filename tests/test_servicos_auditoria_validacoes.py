@@ -6,6 +6,7 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from apps.auditorias.servicos import DadosAvaliacao, iniciar_auditoria, registrar_avaliacao
+from apps.contas.perfis import orgao_de
 from apps.normas.models import BaseNormativa, CriterioNormativo
 from apps.projetos.models import Pagina, Projeto
 
@@ -34,6 +35,7 @@ def _criar_projeto(auditor, nome: str = "Portal Teste", url_base: str = "https:/
         esfera_orgao="Secretaria Municipal de Saúde",
         url_base=url_base,
         criado_por=auditor,
+        orgao=orgao_de(auditor),
     )
 
 

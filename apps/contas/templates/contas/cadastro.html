@@ -13,10 +13,12 @@
     {{ form.last_name.as_field_group }}
   </div>
   {{ form.email.as_field_group }}
+  {{ form.orgao.as_field_group }}
   {{ form.instituicao.as_field_group }}
   {{ form.perfil.as_field_group }}
   {{ form.password1.as_field_group }}
   {{ form.password2.as_field_group }}
+  <p><a href="{% url 'termos' %}" target="_blank" rel="noopener">Ler o termo de uso e a política de privacidade<span class="visualmente-oculto"> (abre em nova aba)</span></a></p>
   <div class="caixa-aceite">{{ form.aceite.errors }}<label for="{{ form.aceite.id_for_label }}">{{ form.aceite }} {{ form.aceite.label }}</label></div>
   <button type="submit" class="botao botao-primario">Enviar cadastro</button>
 </form>

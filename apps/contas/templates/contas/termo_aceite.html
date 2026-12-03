@@ -1,0 +1,14 @@
+{% extends "base_publica.html" %}
+{% block titulo %}Termo de uso{% endblock %}
+{% block conteudo %}
+<h1>Antes de continuar</h1>
+<p class="subtitulo">O termo de uso e a política de privacidade do AcessaSUS foram publicados ou atualizados (versão {{ versao }}). Leia e aceite para continuar.</p>
+<p><a href="{% url 'termos' %}" target="_blank" rel="noopener">Ler o termo de uso e a política de privacidade<span class="visualmente-oculto"> (abre em nova aba)</span></a></p>
+<form method="post" class="formulario" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ proximo }}">
+  <div class="caixa-aceite"><input type="checkbox" id="aceito" name="aceito" value="1"><label for="aceito">Li e aceito o termo de uso e a política de privacidade, e não registrarei dados pessoais de pacientes na plataforma.</label></div>
+  <button type="submit" class="botao botao-primario botao-largo">Aceitar e continuar</button>
+</form>
+<div class="alternativa"><form method="post" action="{% url 'contas:sair' %}">{% csrf_token %}<button type="submit" class="botao-texto">Sair sem aceitar</button></form></div>
+{% endblock %}

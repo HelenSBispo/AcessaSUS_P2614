@@ -1,0 +1,3 @@
+# Verificação automática de acessibilidade (ADR-12). Depois de instalar: playwright install --with-deps chromium
+playwright>=1.45
+axe-playwright-python>=0.1.4
