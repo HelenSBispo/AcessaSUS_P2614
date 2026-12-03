@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block titulo %}Checklist v{{ base.versao }}{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'normas:versoes' %}">Voltar para Versões do checklist</a>
+<div class="cabecalho">
+  <div>
+    <h1>Checklist v{{ base.versao }}</h1>
+    <p class="subtitulo">{{ base.nome }}</p>
+    <dl class="meta">
+      <div><dt>Situação</dt><dd>{% if base.vigente %}Vigente{% elif base.publicada %}Publicada{% else %}Rascunho{% endif %}</dd></div>
+      <div><dt>Critérios</dt><dd>{{ n_criterios }} ({{ niveis.A }} nível A, {{ niveis.AA }} nível AA{% if niveis.AAA %}, {{ niveis.AAA }} nível AAA{% endif %})</dd></div>
+      <div><dt>{% if base.publicada %}Publicada em{% else %}Criada em{% endif %}</dt><dd>{{ base.data_publicacao|date:"d/m/Y" }}</dd></div>
+      {% if base.origem %}<div><dt>Derivada de</dt><dd><a href="{% url 'normas:versao' base.origem.pk %}">v{{ base.origem.versao }}</a></dd></div>{% endif %}
+    </dl>
+    {% if base.descricao %}<p>{{ base.descricao }}</p>{% endif %}
+  </div>
+  {% if pode_gerenciar %}
+  <div class="acoes">
+    {% if base.rascunho %}
+      <a class="botao" href="{% url 'normas:incluir_criterio' base.pk %}">Incluir critério</a>
+      <form method="post" action="{% url 'normas:acao_versao' base.pk 'publicar' %}">{% csrf_token %}<input type="hidden" name="vigente" value="1"><button type="submit" class="botao botao-primario">Publicar e tornar vigente</button></form>
+      <form method="post" action="{% url 'normas:acao_versao' base.pk 'excluir' %}">{% csrf_token %}<button type="submit" class="botao botao-perigo">Excluir rascunho</button></form>
+    {% elif not base.vigente %}
+      <form method="post" action="{% url 'normas:acao_versao' base.pk 'vigente' %}">{% csrf_token %}<button type="submit" class="botao">Tornar vigente</button></form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if base.rascunho %}<p class="nota" role="status">Rascunho: pode ser alterado, mas ainda não aparece ao iniciar auditorias. Critérios compartilhados com versões publicadas são copiados quando você os altera, sem afetar as versões anteriores.</p>{% endif %}
+
+{% for principio, criterios in grupos.items %}
+<section class="bloco" aria-labelledby="pri-{{ forloop.counter }}">
+  <h2 id="pri-{{ forloop.counter }}">{{ principio }} <small>{{ criterios|length }} critério{{ criterios|length|pluralize }}</small></h2>
+  <div class="tabela-rolagem">
+  <table class="tabela-cartoes">
+    <caption class="visualmente-oculto">Critérios do princípio {{ principio }}</caption>
+    <thead><tr><th scope="col">Critério</th><th scope="col">Como verificar</th><th scope="col">Nível</th>{% if pode_gerenciar and base.rascunho %}<th scope="col">Ações</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for c in criterios %}
+      <tr>
+        <th scope="row">{{ c.codigo }}: {{ c.titulo }}<br><span class="url">{{ c.referencias_normativas }}</span></th>
+        <td data-rotulo="Como verificar">{{ c.orientacao_verificacao }}</td>
+        <td data-rotulo="Nível">{{ c.nivel_exigido }}</td>
+        {% if pode_gerenciar and base.rascunho %}
+        <td><div class="acoes">
+          <a href="{% url 'normas:alterar_criterio' base.pk c.pk %}">Alterar<span class="visualmente-oculto"> {{ c.codigo }}</span></a>
+          <form method="post" action="{% url 'normas:remover_criterio' base.pk c.pk %}">{% csrf_token %}<button type="submit" class="botao-texto">Remover<span class="visualmente-oculto"> {{ c.codigo }}</span></button></form>
+        </div></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% empty %}
+<p class="vazio">Esta versão ainda não tem critérios.</p>
+{% endfor %}
+
+{% if pode_gerenciar %}
+<section class="bloco" aria-labelledby="titulo-nova-versao">
+  <h2 id="titulo-nova-versao">Criar nova versão a partir da v{{ base.versao }}</h2>
+  <p>O rascunho começa com os mesmos {{ n_criterios }} critérios. Você poderá incluir, alterar e remover critérios antes de publicar.</p>
+  <form method="post" action="{% url 'normas:nova_versao' base.pk %}" class="formulario" novalidate>
+    {% csrf_token %}
+    {{ form_versao.nome.as_field_group }}
+    {{ form_versao.versao.as_field_group }}
+    {{ form_versao.descricao.as_field_group }}
+    <div><button type="submit" class="botao">Criar rascunho</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

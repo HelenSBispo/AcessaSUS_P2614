@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}{% if criterio %}Alterar {{ criterio.codigo }}{% else %}Incluir critério{% endif %}{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'normas:versao' base.pk %}">Voltar para a versão {{ base.versao }}</a>
+<div class="cabecalho"><div>
+  <h1>{% if criterio %}Alterar critério {{ criterio.codigo }}{% else %}Incluir critério{% endif %}</h1>
+  <p class="subtitulo">Rascunho da versão {{ base.versao }}.</p>
+</div></div>
+<form method="post" class="bloco formulario" novalidate>
+  {% csrf_token %}
+  {% include "_form_erros.html" %}
+  {{ form.codigo.as_field_group }}
+  {{ form.titulo.as_field_group }}
+  {{ form.orientacao_verificacao.as_field_group }}
+  {{ form.principio.as_field_group }}
+  {{ form.nivel_exigido.as_field_group }}
+  {{ form.referencias_normativas.as_field_group }}
+  <div class="acoes"><button type="submit" class="botao botao-primario">{% if criterio %}Salvar alterações{% else %}Incluir critério{% endif %}</button><a class="botao" href="{% url 'normas:versao' base.pk %}">Cancelar</a></div>
+</form>
+{% endblock %}

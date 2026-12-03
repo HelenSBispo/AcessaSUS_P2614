@@ -25,7 +25,11 @@ def dados_demo(transactional_db):
     # Testes transacionais esvaziam o banco ao final; recarrega os dados das migrações de dados.
     from django.apps import apps as registro
 
-    for modulo in ("apps.contas.migrations.0001_grupos_perfis", "apps.normas.migrations.0002_checklist_v1"):
+    for modulo in (
+        "apps.contas.migrations.0001_grupos_perfis",
+        "apps.normas.migrations.0002_checklist_v1",
+        "apps.normas.migrations.0004_checklist_v2_wcag22",
+    ):
         migracao = importlib.import_module(modulo)
         (getattr(migracao, "criar_grupos", None) or migracao.carregar)(registro, None)
     call_command("seed_demo", senha=SENHA, verbosity=0)

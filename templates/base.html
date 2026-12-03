@@ -21,6 +21,8 @@
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z" fill="currentColor"/></svg>Painel</a></li>
           <li><a href="{% url 'projetos:lista' %}" {% if app == 'projetos' %}aria-current="page"{% endif %}>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Projetos e páginas</a></li>
+          <li><a href="{% url 'normas:versoes' %}" {% if app == 'normas' %}aria-current="page"{% endif %}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5h11M9 12h11M9 19h11M4 5l1 1 2-2M4 12l1 1 2-2M4 19l1 1 2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Checklist</a></li>
           {% if pode_executar_auditoria %}<li><a href="{% url 'auditorias:nova' %}" {% if nome == 'nova' %}aria-current="page"{% endif %}>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Nova auditoria</a></li>{% endif %}
           {% if pode_gerenciar_usuarios %}<li><a href="{% url 'contas:usuarios' %}" {% if nome == 'usuarios' or nome == 'alterar_usuario' %}aria-current="page"{% endif %}>

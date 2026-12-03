@@ -21,10 +21,10 @@ from apps.normas.models import BaseNormativa
 from apps.projetos.models import Projeto
 
 NC_EXEMPLO = {
-    "C02": ("Calendário de datas não recebe foco pelo teclado.", "CRITICO", "PARCIAL"),
-    "C05": ("Texto de instruções com contraste 2,6:1 (mínimo 4,5:1).", "MEDIO", "GLOBAL"),
-    "C03": ("Links “clique aqui” sem contexto.", "BAIXO", "PARCIAL"),
-    "C04": ("Botão “Confirmar agendamento” é imagem sem texto alternativo.", "CRITICO", "PONTUAL"),
+    "2.1.1": ("Calendário de datas não recebe foco pelo teclado.", "CRITICO", "PARCIAL"),
+    "1.4.3": ("Texto de instruções com contraste 2,6:1 (mínimo 4,5:1).", "MEDIO", "GLOBAL"),
+    "2.4.4": ("Links “clique aqui” sem contexto.", "BAIXO", "PARCIAL"),
+    "1.1.1": ("Botão “Confirmar agendamento” é imagem sem texto alternativo.", "CRITICO", "PONTUAL"),
 }
 
 
@@ -52,13 +52,13 @@ def dados_exemplo(criterio, pagina) -> DadosAvaliacao:
     nc = NC_EXEMPLO.get(criterio.codigo) if pagina.nome_rota == "Agendar exame" else None
     if nc:
         evidencias = [(Evidencia.OBSERVACAO, "Verificado com NVDA + Firefox no ambiente de exemplo.", None)]
-        if criterio.codigo == "C04":
+        if criterio.codigo == "1.1.1":
             evidencias += [
                 (Evidencia.CODIGO, '<button><img src="confirmar.png"></button>', None),
                 (Evidencia.CAPTURA, "", captura_sintetica()),
             ]
         return DadosAvaliacao(status=ResultadoChecklist.NAO_CONFORME, descricao=nc[0], impacto=nc[1], alcance=nc[2], evidencias=evidencias)
-    if criterio.codigo == "C08" and pagina.nome_rota == "Página inicial":
+    if criterio.codigo == "3.3.1" and pagina.nome_rota == "Página inicial":
         return DadosAvaliacao(status=ResultadoChecklist.NAO_APLICAVEL, justificativa="A página inicial não possui formulário.")
     return DadosAvaliacao(status=ResultadoChecklist.CONFORME)
 

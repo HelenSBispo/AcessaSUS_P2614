@@ -14,6 +14,7 @@ urlpatterns = [
     path("projetos/", include("apps.projetos.urls")),
     path("auditorias/", include("apps.auditorias.urls")),
     path("relatorios/", include("apps.relatorios.urls")),
+    path("checklist/", include("apps.normas.urls")),
     path("recuperar-senha/", contas_views.RecuperarSenhaView.as_view(), name="password_reset"),
     path("recuperar-senha/enviado/", contas_views.RecuperarSenhaEnviadoView.as_view(), name="password_reset_done"),
     path("recuperar-senha/<uidb64>/<token>/", contas_views.NovaSenhaView.as_view(), name="password_reset_confirm"),
