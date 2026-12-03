@@ -328,3 +328,4 @@ details.equipe[open] summary { margin-bottom: .75rem; }
 .sugestao-axe { border-left: 6px solid var(--media); }
 .normas a { color: #fff; text-decoration: underline; }
 .rodape-publico { margin-top: 2rem; font-size: .95rem; }
+.menu ul, .menu a { position: relative; }  /* texto oculto do contador fica dentro da área com rolagem (reflow 1.4.10) */
