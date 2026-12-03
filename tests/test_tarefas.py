@@ -150,3 +150,26 @@ def test_formatador_json():
     registro.auditoria = 7
     evento = json.loads(FormatadorJSON().format(registro))
     assert evento["mensagem"] == "olá mundo" and evento["nivel"] == "INFO" and evento["auditoria"] == 7
+
+
+def test_worker_nao_fecha_conexao_dentro_de_transacao(db, settings, monkeypatch):
+    """No PostgreSQL, fechar a conexão dentro da transação do teste quebrava as consultas seguintes (CI)."""
+    from apps.tarefas.management.commands import processar_tarefas
+
+    chamadas = []
+    monkeypatch.setattr(processar_tarefas, "close_old_connections", lambda: chamadas.append(1))
+    settings.TAREFAS_EM_SEGUNDO_PLANO = True
+    fila.enfileirar("teste.ok", {"z": 3})
+    call_command("processar_tarefas", uma_vez=True)
+    assert chamadas == [] and Tarefa.objects.get().situacao == Tarefa.CONCLUIDA
+
+
+def test_worker_fecha_conexoes_velhas_fora_de_transacao(monkeypatch):
+    from apps.tarefas.management.commands import processar_tarefas
+
+    chamadas = []
+    monkeypatch.setattr(processar_tarefas, "close_old_connections", lambda: chamadas.append(1))
+    monkeypatch.setattr(processar_tarefas.fila, "executar_proxima", lambda: None)
+    monkeypatch.setattr(processar_tarefas.fila, "recuperar_travadas", lambda: 0)
+    call_command("processar_tarefas", uma_vez=True)
+    assert chamadas == [1]
