@@ -1,18 +1,28 @@
-# Sobreposição opcional com HTTPS (DT-02): Caddy como proxy reverso com certificado local.
+# HTTPS com o Caddy na frente da aplicação (DT-02).
+#   Domínio real (certificado Let's Encrypt automático, portas 80 e 443 abertas na internet):
+#     ACESSASUS_DOMINIO=acessasus.exemplo.gov.br no .env
+#   Sem domínio: usa https://localhost com certificado local do Caddy (o navegador pede para confiar).
 # Uso: docker compose -f docker-compose.yml -f docker-compose.https.yml up --build -d
-# Acesse https://localhost (o navegador pede para confiar no certificado local do Caddy).
 services:
   web:
     environment:
       DJANGO_HTTPS: "1"
-      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
-      DJANGO_CSRF_TRUSTED_ORIGINS: https://localhost
+      DJANGO_ALLOWED_HOSTS: ${ACESSASUS_DOMINIO:-localhost},127.0.0.1
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://${ACESSASUS_DOMINIO:-localhost}
+      ACESSASUS_URL_PUBLICA: https://${ACESSASUS_DOMINIO:-localhost}
     ports: !reset []
     expose:
       - "8000"
 
+  worker:
+    environment:
+      DJANGO_HTTPS: "1"
+      ACESSASUS_URL_PUBLICA: https://${ACESSASUS_DOMINIO:-localhost}
+
   proxy:
     image: caddy:2-alpine
+    environment:
+      ACESSASUS_DOMINIO: ${ACESSASUS_DOMINIO:-localhost}
     ports:
       - "443:443"
       - "80:80"
@@ -21,6 +31,7 @@ services:
       - caddy_dados:/data
     depends_on:
       - web
+    restart: unless-stopped
 
 volumes:
   caddy_dados:

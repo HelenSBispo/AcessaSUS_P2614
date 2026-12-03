@@ -52,8 +52,10 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Migrações completas
         run: python manage.py makemigrations --check --dry-run --settings=config.settings_test
+      - name: Chromium para a verificação automática
+        run: playwright install --with-deps chromium
       - name: Testes unitários e de integração
-        run: pytest -m "not e2e" --cov --cov-report=term-missing --cov-report=xml --junitxml=test-results/junit.xml
+        run: pytest -m "not e2e" --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=90 --junitxml=test-results/junit.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -84,4 +86,10 @@ jobs:
     needs: testes
     steps:
       - uses: actions/checkout@v4
+      - name: Validar docker-compose (base + HTTPS)
+        run: |
+          cp .env.example .env
+          POSTGRES_PASSWORD=ci docker compose -f docker-compose.yml -f docker-compose.https.yml config -q
       - run: docker build -t acessasus:ci .
+      - name: Verificação automática disponível na imagem
+        run: docker run --rm -e DJANGO_SECRET_KEY=ci -e DJANGO_DEBUG=1 acessasus:ci python -c "from playwright.sync_api import sync_playwright; p = sync_playwright().start(); b = p.chromium.launch(); print('chromium', b.version); b.close(); p.stop()"

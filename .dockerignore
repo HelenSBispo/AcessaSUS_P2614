@@ -10,3 +10,4 @@ staticfiles
 .ruff_cache
 docs
 tests
+backups
