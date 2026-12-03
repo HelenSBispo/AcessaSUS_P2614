@@ -34,6 +34,9 @@ class Command(BaseCommand):
                 if time.monotonic() - ultima_limpeza > 3600:
                     fila.limpar_antigas()
                     fila.recuperar_travadas()
+                    from apps.atividades.registro import limpar_antigos
+
+                    limpar_antigos()
                     ultima_limpeza = time.monotonic()
                 time.sleep(intervalo)
                 continue

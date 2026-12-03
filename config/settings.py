@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "apps.auditorias",
     "apps.relatorios",
     "apps.tarefas",
+    "apps.atividades",
 ]
 
 MIDDLEWARE = [
@@ -245,3 +246,6 @@ if SENTRY_DSN:  # pragma: no cover - depende de serviço externo
 # exceto em desenvolvimento ou com ACESSASUS_VERIFICACAO_REDE_LOCAL=1.
 VERIFICACAO_PERMITIR_REDE_LOCAL = env_bool("ACESSASUS_VERIFICACAO_REDE_LOCAL", DEBUG)
 VERIFICACAO_TEMPO_LIMITE = int(os.environ.get("ACESSASUS_VERIFICACAO_TEMPO_LIMITE", "").strip() or 45)
+
+# Trilha de atividades: registros mais antigos são apagados pelo worker (LGPD: guardar só o necessário).
+ATIVIDADES_RETENCAO_DIAS = int(os.environ.get("ACESSASUS_ATIVIDADES_RETENCAO_DIAS", "").strip() or 730)

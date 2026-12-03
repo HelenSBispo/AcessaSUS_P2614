@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, ListView, UpdateView
 
+from apps.atividades.registro import registrar
 from apps.contas.perfis import PermissaoMixin, filtrar_por_orgao, negar, orgao_de, possui_permissao, ve_todos_os_orgaos
 
 from .forms import PaginaForm, ProjetoForm
@@ -63,6 +64,7 @@ class ProjetoCriarView(PermissaoMixin, CreateView):
                 return self.form_invalid(form)
             form.instance.orgao = orgao
         resposta = super().form_valid(form)
+        registrar(self.request, "projeto_criado", self.object.nome, objeto=self.object)
         messages.success(self.request, "Projeto cadastrado. Agora adicione as páginas a auditar.")
         return resposta
 
@@ -83,6 +85,7 @@ class ProjetoEditarView(PermissaoMixin, UpdateView):
         return {**super().get_form_kwargs(), "usuario": self.request.user}
 
     def form_valid(self, form):
+        registrar(self.request, "projeto_editado", form.instance.nome, objeto=form.instance)
         messages.success(self.request, "Projeto atualizado.")
         return super().form_valid(form)
 
@@ -99,6 +102,7 @@ class ProjetoRemoverView(PermissaoMixin, View):
             messages.error(request, "Este projeto já tem auditorias e não pode ser removido.")
             return redirect("projetos:detalhe", pk=pk)
         nome = projeto.nome
+        registrar(request, "projeto_removido", projeto.nome, orgao=projeto.orgao)
         projeto.delete()
         messages.success(request, f"Projeto “{nome}” removido.")
         return redirect("projetos:lista")
@@ -131,6 +135,7 @@ class ProjetoDetalheView(PermissaoMixin, View):
             except ValidationError as erro:
                 form.add_error("url", erro)
             else:
+                registrar(request, "pagina_adicionada", f"{form.cleaned_data['url']} em {projeto.nome}", objeto=projeto)
                 messages.success(request, "Página adicionada.")
                 return redirect("projetos:detalhe", pk=projeto.pk)
         return self._render(request, projeto, form, status=400)
@@ -154,6 +159,7 @@ class PaginaEditarView(PermissaoMixin, View):
             except ValidationError as erro:
                 form.add_error("url", erro)
             else:
+                registrar(request, "pagina_editada", f"{pagina.url} em {pagina.projeto.nome}", objeto=pagina.projeto)
                 messages.success(request, "Página atualizada.")
                 return redirect("projetos:detalhe", pk=pk)
         return render(request, self.template_name, {"pagina": pagina, "form": form}, status=400)
@@ -167,6 +173,7 @@ class PaginaRemoverView(PermissaoMixin, View):
         if pagina.em_uso:
             messages.error(request, f"A página “{pagina.nome_rota}” já faz parte de uma auditoria e não pode ser removida.")
         else:
+            registrar(request, "pagina_removida", f"{pagina.url} em {pagina.projeto.nome}", objeto=pagina.projeto)
             pagina.delete()
             messages.success(request, f"Página “{pagina.nome_rota}” removida.")
         return redirect("projetos:detalhe", pk=pk)
