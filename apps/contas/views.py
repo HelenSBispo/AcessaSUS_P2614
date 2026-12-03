@@ -334,4 +334,14 @@ def saude(request):
         logger.exception("falha no health check do banco")
         banco = "erro"
     status = 200 if banco == "ok" else 503
-    return JsonResponse({"status": "ok" if status == 200 else "erro", "banco": banco}, status=status)
+    corpo = {"status": "ok" if status == 200 else "erro", "banco": banco}
+    if banco == "ok":
+        from apps.tarefas.fila import em_segundo_plano, estado_da_fila
+
+        fila = estado_da_fila()
+        corpo["fila"] = {
+            **fila,
+            "modo": "segundo_plano" if em_segundo_plano() else "imediato",
+            "situacao": "atrasada" if fila["atraso_segundos"] > 600 else "ok",
+        }
+    return JsonResponse(corpo, status=status)

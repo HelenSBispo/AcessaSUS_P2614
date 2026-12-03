@@ -109,9 +109,18 @@ def enviar_email(
         return False
     contexto = contexto or {}
     corpo = render_to_string(template_texto, contexto)
-    mensagem = EmailMultiAlternatives(" ".join(assunto.split()), corpo, settings.DEFAULT_FROM_EMAIL, destinatarios)
-    if template_html:
-        mensagem.attach_alternative(render_to_string(template_html, contexto), "text/html")
+    assunto = " ".join(assunto.split())
+    html = render_to_string(template_html, contexto) if template_html else ""
+    from apps.tarefas.fila import em_segundo_plano, enfileirar
+
+    if em_segundo_plano() and not falhar:
+        dados = {"assunto": assunto, "corpo": corpo, "html": html, "remetente": settings.DEFAULT_FROM_EMAIL, "destinatarios": destinatarios}
+        enfileirar("email.enviar", dados, max_tentativas=6)
+        logger.info("e-mail enfileirado assunto=%r destinatarios=%s", assunto, len(destinatarios))
+        return True
+    mensagem = EmailMultiAlternatives(assunto, corpo, settings.DEFAULT_FROM_EMAIL, destinatarios)
+    if html:
+        mensagem.attach_alternative(html, "text/html")
     try:
         mensagem.send()
     except Exception as erro:
