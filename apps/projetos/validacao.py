@@ -48,6 +48,8 @@ def _recusar(motivo: str):
 def validar_url_sem_dado_pessoal(url: str) -> None:
     URLValidator(schemes=["http", "https"])(url)
     partes = urlparse(url)
+    if partes.username:
+        _recusar("contém credenciais embutidas (usuário/senha)")
     for nome, _valor in parse_qsl(partes.query, keep_blank_values=True):
         if nome.strip().lower() in PARAMETROS_PESSOAIS:
             _recusar(f"contém parâmetro de identificação pessoal ({nome})")
