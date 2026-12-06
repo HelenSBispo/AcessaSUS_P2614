@@ -4,7 +4,7 @@ from django.conf import settings
 from django.shortcuts import redirect
 from django.urls import reverse
 
-LIVRES = ("/static/", "/media/", "/saude/", "/admin/", "/termos/", "/contas/sair/", "/contas/termo/", "/contas/duas-etapas/")
+LIVRES = ("/static/", "/media/", "/saude/", "/admin/", "/termos/", "/contas/sair/", "/contas/termo/", "/contas/duas-etapas/", "/demo/")
 
 
 class AcessoObrigatorioMiddleware:

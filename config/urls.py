@@ -12,6 +12,7 @@ urlpatterns = [
     path("", PainelView.as_view(), name="painel"),
     path("saude/", saude, name="saude"),
     path("termos/", contas_views.termos, name="termos"),
+    path("demo/pagina-com-barreiras/", contas_views.pagina_demo, name="pagina_demo"),
     path("contas/", include("apps.contas.urls")),
     path("projetos/", include("apps.projetos.urls")),
     path("auditorias/", include("apps.auditorias.urls")),

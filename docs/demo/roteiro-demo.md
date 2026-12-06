@@ -14,7 +14,7 @@ Duração alvo: **15 minutos** (versão curta de 10 minutos no fim). Organizado 
    docker compose exec web python manage.py seed_demo --reauditoria
    ```
    O `--reauditoria` deixa pronta uma reauditoria concluída (2 falhas corrigidas, 2 persistentes) para a comparação e a evolução.
-4. Escolha a **página pública real** que será verificada no passo 9 (por exemplo, a página inicial de um portal de saúde) e **teste a verificação antes**: o servidor precisa de acesso à internet e a página precisa abrir em até 45 s.
+4. No `.env`, ligue `ACESSASUS_MODO_DEMO=1`. O `seed_demo` cria o projeto **“Portal de demonstração (página com barreiras)”**, um portal fictício servido pelo próprio sistema. A verificação do passo 9 roda **sem internet**, e os alertas aparecem em português.
 5. Abra quatro abas: aplicação (http://localhost:8000), uma janela anônima para outro usuário, Mailpit (http://localhost:8025) e o GitHub Actions do repositório.
 
 Contas (senha `Demo@AcessaSUS2026`): `admin@exemplo.org` (administrador), `gestor@exemplo.org` (Gestor de TI), `auditora@exemplo.org` (Auditora). `beatriz.rocha@exemplo.org` aguarda aprovação.
@@ -36,9 +36,9 @@ Contas (senha `Demo@AcessaSUS2026`): `admin@exemplo.org` (administrador), `gesto
 |---|---|---|---|
 | 5 | **Auditora** → menu *Checklist* → v2.0. | RF002, RNF005 | 55 critérios da WCAG 2.2 A/AA por princípio, com eMAG e “como verificar”; v1.0 ainda publicada. |
 | 6 | *Projetos* → novo projeto “Demo ao vivo” → adicionar uma página com `?cpf=123.456.789-01` na URL. | RN04, RA-04 | “URL recusada: …” — a página não é cadastrada. |
-| 7 | Adicionar a página pública escolhida na preparação → *Nova auditoria*. | RF001, RF002 | Auditoria criada com o checklist vigente (v2.0). |
+| 7 | *Nova auditoria* no projeto “Portal de demonstração (página com barreiras)”. Opcional: abrir `/demo/pagina-com-barreiras/` para mostrar a página. | RF001, RF002 | Auditoria criada com o checklist vigente (v2.0). |
 | 8 | Checklist → *Equipe da auditoria* → adicionar Davi como coautor. | ADR-09 | Davi passa a ver e avaliar; só a auditora conclui. |
-| 9 | *Verificar esta página*. | ADR-12 | Resumo do axe-core e selos “Verificação automática” nos critérios afetados. Lembrar: sem alerta ≠ conforme. |
+| 9 | *Verificar esta página*. | ADR-12 | Resumo do axe-core e selos “Verificação automática” nos critérios afetados, com alertas em português (imagem sem texto alternativo, contraste, botão e link sem nome, idioma da página). Lembrar: sem alerta ≠ conforme. |
 | 10 | Abrir um critério com selo (ex.: 1.1.1) → *Preencher com os alertas* → escolher Não Conforme e apagar a evidência → Salvar. | RF003, RN02 | Lista de elementos afetados; sem evidência o registro é bloqueado e nada é gravado. |
 | 11 | Restaurar a observação, escolher impacto **Alto** e alcance **Pontual**. | RF004, RN03 | Prévia “Média” (piso por impacto) e célula destacada na matriz. |
 | 12 | *Concluir auditoria* com pendências. | RF002, RN06 | Lista de pendências (HTTP 409). |
@@ -68,7 +68,7 @@ Passos 2, 3, 5, 7, 9, 10, 11, 13, 15, 16, 18 e 21.
 
 ## Plano B
 
-- **Sem internet ou a página escolhida fora do ar:** pule o passo 9 e mostre os selos com o teste `tests/test_verificacao_e2e.py` (verificação real numa página local com barreiras conhecidas), ou rode `python manage.py runserver` com `ACESSASUS_VERIFICACAO_REDE_LOCAL=1` e verifique uma página local.
+- **Sem internet:** a verificação do passo 9 já não depende de rede (página de demonstração interna). Só confira que `ACESSASUS_MODO_DEMO=1` está no `.env`.
 - **Docker falhou:** `scripts\dev.ps1` (Windows) ou `python manage.py runserver` com SQLite e `seed_demo --reauditoria`. Sem SMTP, os e-mails aparecem no terminal do `runserver`.
 - **Celular indisponível para a 2FA:** use um dos códigos de recuperação guardados na preparação.
 - **Qualquer outro problema:** capturas de tela do P4 e a gravação do ensaio.

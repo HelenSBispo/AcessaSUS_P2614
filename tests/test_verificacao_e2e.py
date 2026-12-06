@@ -54,3 +54,14 @@ def test_rede_local_bloqueada_em_producao(servidor, settings):
     settings.VERIFICACAO_PERMITIR_REDE_LOCAL = False
     with pytest.raises(verificacao.UrlNaoPermitida):
         _em_outra_thread(verificacao.analisar_url, servidor)
+
+
+def test_pagina_demo_sem_rede_e_alertas_em_portugues(settings):
+    """A página de demonstração é analisada a partir do template, sem acesso à rede."""
+    settings.ACESSASUS_MODO_DEMO = True
+    settings.VERIFICACAO_PERMITIR_REDE_LOCAL = False
+    resultado = _em_outra_thread(verificacao.analisar_url, "http://localhost:8000/demo/pagina-com-barreiras/")
+    regras = {v["regra"]: v for v in resultado["violacoes"]}
+    assert {"image-alt", "color-contrast", "button-name", "link-name", "html-has-lang"} <= set(regras)
+    assert regras["image-alt"]["ajuda"] == "Imagens devem ter texto alternativo"
+    assert "1.1.1" in regras["image-alt"]["wcag"]

@@ -1,5 +1,7 @@
 # AcessaSUS
 
+[![CI](https://github.com/HelenSBispo/AcessaSUS_P2614/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HelenSBispo/AcessaSUS_P2614/actions/workflows/ci.yml)
+
 Plataforma web de apoio à **auditoria de acessibilidade digital** (eMAG 3.1, WCAG 2.2 e ABNT NBR 17225:2025) em portais e serviços do SUS.
 Projeto Integrador da disciplina **COMP0503 — Engenharia de Software** (DCOMP/UFS, 2026.2) — equipe **P2614**.
 
@@ -9,7 +11,17 @@ Projeto Integrador da disciplina **COMP0503 — Engenharia de Software** (DCOMP/
 | Gustavo de Jesus Rodrigues | Helen da Silva Bispo |
 | Pietro Oliveira Lima | |
 
-**Versão atual: v2.0.0** — checklist WCAG 2.2 A/AA completo, vários órgãos, plano de correção, reauditoria, verificação automática, verificação em duas etapas e LGPD. Mudanças em [`CHANGELOG.md`](CHANGELOG.md).
+**Versão atual: v2.0.1** — checklist WCAG 2.2 A/AA completo, vários órgãos, plano de correção, reauditoria, verificação automática, verificação em duas etapas e LGPD. Mudanças em [`CHANGELOG.md`](CHANGELOG.md).
+
+## Em imagens
+
+| Painel da auditora | Verificação automática (axe-core, alertas em português) |
+|---|---|
+| ![Painel com indicadores, aviso de correção com prazo vencido e progresso das auditorias](docs/imagens/painel.png) | ![Alertas da verificação automática no critério 1.1.1, com os elementos afetados e a opção de pré-preencher a avaliação](docs/imagens/verificacao-automatica.png) |
+| **Plano de correção** | **Evolução do projeto** |
+| ![Plano de correção com situação, responsável, prazo e correções confirmadas pela reauditoria](docs/imagens/plano-de-correcao.png) | ![Evolução com taxa de correção e não conformidades por auditoria](docs/imagens/evolucao.png) |
+
+Telas com dados sintéticos. Roteiro da demonstração em [`docs/demo/roteiro-demo.md`](docs/demo/roteiro-demo.md); guia de defesa da equipe em [`docs/defesa/guia-de-defesa.md`](docs/defesa/guia-de-defesa.md).
 
 ## O que o produto faz
 
@@ -65,6 +77,8 @@ Acesse http://localhost:8000 com os usuários de teste (dados fictícios, sem va
 | Cadastro aguardando aprovação | `beatriz.rocha@exemplo.org` | `Demo@AcessaSUS2026` |
 
 Com `DJANGO_DEBUG=0` (Docker), o Gestor de TI e o administrador configuram a **verificação em duas etapas** no primeiro acesso (aplicativo autenticador no celular). Para uma demonstração sem celular, defina `ACESSASUS_2FA_GESTOR=opcional` no `.env`.
+
+**Modo de demonstração** (`ACESSASUS_MODO_DEMO=1`, ligado por padrão com `DJANGO_DEBUG=1`): o sistema serve um portal fictício com barreiras propositais em `/demo/pagina-com-barreiras/`, e o `seed_demo` cria o projeto “Portal de demonstração”. A verificação automática analisa essa página sem acesso à internet. Desligue em produção.
 
 Outro administrador: `python manage.py createsuperuser`. O `/admin/` do Django usa a mesma tela de entrada.
 

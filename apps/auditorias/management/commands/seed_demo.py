@@ -140,6 +140,27 @@ class Command(BaseCommand):
         iniciar_auditoria(projeto2, projeto2.paginas.all(), base, auditora)
 
     @transaction.atomic
+    def _projeto_demo(self, auditora, orgao):
+        """Projeto cuja página é o portal fictício com barreiras servido pelo próprio sistema (modo de demonstração)."""
+        from django.conf import settings
+        from django.urls import reverse
+
+        if not settings.ACESSASUS_MODO_DEMO:
+            return
+        base = (settings.ACESSASUS_URL_PUBLICA or "http://localhost:8000").rstrip("/")
+        projeto, _ = Projeto.objects.get_or_create(
+            nome="Portal de demonstração (página com barreiras)",
+            defaults={
+                "esfera_orgao": "Secretaria Municipal de Saúde (fictícia)",
+                "url_base": base,
+                "descricao": "Portal fictício com barreiras propositais para mostrar a verificação automática, sem depender de internet.",
+                "criado_por": auditora,
+                "orgao": orgao,
+            },
+        )
+        if not projeto.paginas.exists():
+            projeto.adicionar_pagina("Agendar consulta (demonstração)", base + reverse("pagina_demo"))
+
     def _reauditoria(self, auditora):
         """Reauditoria concluída da auditoria de exemplo: 1.1.1 e 2.4.4 corrigidas; 2.1.1 e 1.4.3 persistem."""
         from apps.auditorias.acompanhamento import aplicar_reauditoria, iniciar_reauditoria
@@ -166,6 +187,7 @@ class Command(BaseCommand):
         for u in get_user_model().objects.filter(username__in=["auditora@exemplo.org", "gestor@exemplo.org", "admin@exemplo.org"]):
             registrar_aceite(u)
         self._auditorias(usuarios[AUDITOR], orgao)
+        self._projeto_demo(usuarios[AUDITOR], orgao)
         if reauditoria:
             self._reauditoria(usuarios[AUDITOR])
         if not Cadastro.objects.filter(usuario__username="beatriz.rocha@exemplo.org").exists():

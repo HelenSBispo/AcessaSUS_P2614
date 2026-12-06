@@ -12,9 +12,12 @@ loopback, link-local — inclusive o 169.254.169.254 de metadados de nuvem —, 
 from __future__ import annotations
 
 import ipaddress
+import json
 import logging
 import re
 import socket
+from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -23,6 +26,7 @@ from django.utils import timezone
 logger = logging.getLogger("acessasus.verificacao")
 
 TAGS_WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+IMPACTOS = {"critical": "crítico", "serious": "grave", "moderate": "moderado", "minor": "leve"}
 MAX_ELEMENTOS = 10
 
 
@@ -88,7 +92,7 @@ def simplificar(violacao: dict) -> dict:
     nos = violacao.get("nodes", [])
     return {
         "regra": violacao.get("id", ""),
-        "impacto": violacao.get("impact") or "",
+        "impacto": IMPACTOS.get(violacao.get("impact") or "", violacao.get("impact") or ""),
         "ajuda": violacao.get("help", ""),
         "descricao": violacao.get("description", ""),
         "url_ajuda": violacao.get("helpUrl", ""),
@@ -114,25 +118,66 @@ def _bloquear_internos(rota) -> None:
     rota.continue_()
 
 
-def analisar_url(url: str) -> dict:
-    """Abre a página no Chromium sem interface e roda o axe-core. Lança exceção em caso de falha."""
+@lru_cache(maxsize=1)
+def traducao_axe() -> dict:
+    """Tradução oficial pt-BR das regras do axe-core (apps/auditorias/axe_locales, MPL-2.0)."""
+    caminho = Path(__file__).resolve().parent / "axe_locales" / "pt_BR.json"
+    return json.loads(caminho.read_text(encoding="utf-8"))
+
+
+def e_pagina_demo(url: str) -> bool:
+    """Página com barreiras conhecidas servida pelo próprio sistema no modo de demonstração."""
+    if not getattr(settings, "ACESSASUS_MODO_DEMO", False):
+        return False
+    from django.urls import reverse
+
+    partes = urlsplit(url)
+    return partes.path == reverse("pagina_demo") and partes.scheme in ("http", "https")
+
+
+def validar_destino(url: str) -> str:
+    """Aceita a página de demonstração interna; qualquer outra URL passa pela proteção contra SSRF."""
+    return url if e_pagina_demo(url) else validar_url_publica(url)
+
+
+def _rodar_axe(pagina) -> dict:
+    """Injeta o axe-core com a tradução pt-BR e devolve a resposta bruta."""
     from axe_playwright_python.sync_playwright import Axe
+
+    pagina.evaluate(Axe().axe_script)
+    pagina.evaluate("locale => axe.configure({ locale })", traducao_axe())
+    opcoes = {"runOnly": {"type": "tag", "values": TAGS_WCAG}, "resultTypes": ["violations"]}
+    return pagina.evaluate("opcoes => axe.run(document, opcoes)", opcoes)
+
+
+def analisar_url(url: str) -> dict:
+    """Abre a página no Chromium sem interface e roda o axe-core. Lança exceção em caso de falha.
+
+    A página de demonstração é carregada a partir do template, sem nenhum acesso à rede: a demo funciona
+    sem internet e dentro do worker do Docker.
+    """
+    from django.template.loader import render_to_string
     from playwright.sync_api import sync_playwright
 
-    validar_url_publica(url)
+    demo = e_pagina_demo(url)
+    if not demo:
+        validar_url_publica(url)
     tempo_limite = settings.VERIFICACAO_TEMPO_LIMITE * 1000
     with sync_playwright() as p:
         navegador = p.chromium.launch(headless=True)
         try:
             contexto = navegador.new_context(locale="pt-BR", viewport={"width": 1280, "height": 900})
             pagina = contexto.new_page()
-            if not settings.VERIFICACAO_PERMITIR_REDE_LOCAL:
-                pagina.route("**/*", _bloquear_internos)
-            pagina.goto(url, wait_until="load", timeout=tempo_limite)
-            resultado = Axe().run(pagina, options={"runOnly": {"type": "tag", "values": TAGS_WCAG}, "resultTypes": ["violations"]})
+            if demo:
+                pagina.route("**/*", lambda rota: rota.abort("blockedbyclient"))
+                pagina.set_content(render_to_string("demo/pagina_com_barreiras.html"), wait_until="load", timeout=tempo_limite)
+            else:
+                if not settings.VERIFICACAO_PERMITIR_REDE_LOCAL:
+                    pagina.route("**/*", _bloquear_internos)
+                pagina.goto(url, wait_until="load", timeout=tempo_limite)
+            resposta = _rodar_axe(pagina)
         finally:
             navegador.close()
-    resposta = resultado.response
     return {
         "violacoes": [simplificar(v) for v in resposta.get("violations", [])],
         "versao_axe": (resposta.get("testEngine") or {}).get("version", ""),

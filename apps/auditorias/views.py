@@ -345,7 +345,7 @@ class VerificarPaginaView(PermissaoMixin, View):
             messages.info(request, "Já existe uma verificação desta página em andamento.")
             return redirect(destino)
         try:
-            verif.validar_url_publica(pagina.url)
+            verif.validar_destino(pagina.url)
         except verif.UrlNaoPermitida as erro:
             messages.error(request, str(erro))
             return redirect(destino)
