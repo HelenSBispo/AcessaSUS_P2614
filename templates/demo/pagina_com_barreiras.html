@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendamento de Consultas — portal fictício (página de demonstração)</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f5f7f9; color: #222; }
+  header { background: #1d5e9e; color: #fff; padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+  main { max-width: 760px; margin: 24px auto; background: #fff; padding: 24px; border-radius: 8px; }
+  .aviso { background: #fff4d6; border-left: 6px solid #b07d00; padding: 12px 16px; margin-bottom: 20px; color: #3d2c00; }
+  .instrucao { color: #b9b9b9; }
+  .campo { margin: 16px 0; }
+  input, select { padding: 8px; font-size: 16px; width: 100%; max-width: 360px; }
+  .botoes { display: flex; gap: 12px; margin-top: 20px; }
+  .icone { width: 40px; height: 40px; background: #1d5e9e; border: 0; border-radius: 50%; }
+  .enviar { background: #6ec36e; color: #fff; border: 0; padding: 10px 18px; font-size: 16px; }
+</style>
+</head>
+<body>
+<!-- Página de DEMONSTRAÇÃO do AcessaSUS: barreiras de acessibilidade colocadas de propósito para a verificação automática.
+     Não é um portal real. Só é servida com ACESSASUS_MODO_DEMO=1. -->
+<header>
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' rx='8' fill='%23fff'/%3E%3C/svg%3E" width="40" height="40">
+  <strong>Saúde Municipal (fictício)</strong>
+</header>
+<main>
+  <div class="aviso"><strong>Página de demonstração.</strong> Este portal é fictício e tem barreiras de acessibilidade colocadas de propósito para a verificação automática do AcessaSUS.</div>
+  <h1>Agendar consulta</h1>
+  <p class="instrucao">Escolha a unidade de saúde e o horário desejado. Campos obrigatórios.</p>
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='80'%3E%3Crect width='320' height='80' fill='%23dfe8f2'/%3E%3C/svg%3E" width="320" height="80">
+  <form>
+    <div class="campo">Unidade de saúde<br><select name="unidade"><option>UBS Centro</option><option>UBS Norte</option></select></div>
+    <div class="campo">Data da consulta<br><input type="text" name="data" placeholder="dd/mm/aaaa"></div>
+    <div class="botoes">
+      <button type="button" class="icone"></button>
+      <button type="submit" class="enviar">Confirmar</button>
+    </div>
+  </form>
+  <p><a href="#ajuda"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%231d5e9e'/%3E%3C/svg%3E" width="24" height="24"></a></p>
+</main>
+</body>
+</html>

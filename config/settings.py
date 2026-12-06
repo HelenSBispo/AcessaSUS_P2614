@@ -259,3 +259,7 @@ TROCA_EMAIL_VALIDADE = 60 * 60 * 24  # link de confirmação do novo e-mail: 24 
 
 # Verificação em duas etapas: "obrigatoria" exige do Gestor de TI e do administrador; "opcional" deixa a critério de cada um.
 DOIS_FATORES_GESTOR = os.environ.get("ACESSASUS_2FA_GESTOR", "").strip().lower() or ("opcional" if DEBUG else "obrigatoria")
+
+# Modo de demonstração: serve /demo/pagina-com-barreiras/ (portal fictício com barreiras propositais), que a verificação
+# automática analisa sem acesso à rede. Ligado por padrão só em desenvolvimento; desligue em produção.
+ACESSASUS_MODO_DEMO = env_bool_ou_auto("ACESSASUS_MODO_DEMO", DEBUG)

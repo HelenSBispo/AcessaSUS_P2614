@@ -632,6 +632,15 @@ def acesso_negado(request, exception=None):
     return render(request, "403.html", status=403)
 
 
+def pagina_demo(request):
+    """Portal fictício com barreiras propositais para a demonstração da verificação automática (ADR-12)."""
+    from django.http import Http404
+
+    if not settings.ACESSASUS_MODO_DEMO:
+        raise Http404("Modo de demonstração desligado.")
+    return render(request, "demo/pagina_com_barreiras.html")
+
+
 def erro_interno(request):
     """Página 500 sem depender de banco ou de context processors (que podem ser a causa do erro)."""
     from django.http import HttpResponseServerError

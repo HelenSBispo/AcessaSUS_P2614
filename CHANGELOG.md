@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [2.0.1] — 2026-12-06
+
+### Adicionado
+- **Modo de demonstração** (`ACESSASUS_MODO_DEMO`): portal fictício com barreiras propositais em `/demo/pagina-com-barreiras/`, analisado pela verificação automática sem acesso à rede; o `seed_demo` cria o projeto correspondente.
+- Alertas da verificação automática **em português**, com a tradução oficial do axe-core 4.14.1 (MPL-2.0) e os níveis de impacto traduzidos.
+- README com selo da CI e capturas de tela; guia de defesa por integrante (`docs/defesa/guia-de-defesa.md`).
+
+### Corrigido
+- **RN04**: URL com usuário e senha embutidos (`https://usuario:senha@...`) passa a ser recusada (PR #22, Pietro Oliveira Lima).
+
 ## [2.0.0] — 2026-12-02
 
 ### Adicionado
