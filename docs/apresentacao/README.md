@@ -1,6 +1,6 @@
 # Slides do Demo Day
 
-`AcessaSUS_DemoDay_v2.0.1.pptx`: 13 slides no modelo enviado pela professora (*Template_Demonstrao_Projeto_ES_2026-2*),
+`AcessaSUS_DemoDay_v2.0.0.pptx`: 13 slides no modelo enviado pela professora (*Template_Demonstrao_Projeto_ES_2026-2*),
 preenchidos com dados reais do projeto. A fala sugerida e o tempo de cada slide estão nas anotações do apresentador.
 
 | Slide | Conteúdo | Quem apresenta |

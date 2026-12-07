@@ -1,4 +1,4 @@
-# Roteiro do Demo Day — AcessaSUS v2.0.1
+# Roteiro do Demo Day — AcessaSUS v2.0.0
 
 Segue o *Guia de Apresentação do Projeto Integrador* (COMP0503, 2026.2): **15 minutos**, cinco etapas, todos os integrantes
 falando. A divisão de falas abaixo é uma sugestão: ajustem entre vocês e cronometrem no ensaio. Slides em
@@ -16,12 +16,12 @@ falando. A divisão de falas abaixo é uma sugestão: ajustem entre vocês e cro
 Os slides seguem o modelo enviado pela professora (*Template_Demonstrao_Projeto_ES_2026-2*), que põe a demonstração no
 slide 9, depois das evidências; por isso o Cadmo fala antes da demo. Os tempos de cada etapa são os do guia.
 
-Versão demonstrada: **tag `v2.0.1`** (aparece no menu lateral e na tela de entrada: “AcessaSUS v2.0.1 · Ambiente: local ·
+Versão demonstrada: **v2.0.0** (aparece no menu lateral e na tela de entrada: “AcessaSUS v2.0.0 · Ambiente: local ·
 Modo de demonstração (dados fictícios)”). Todos os dados são fictícios (RN04).
 
 ## Preparação (na véspera e 30 min antes)
 
-1. Baixar a versão exata: `git fetch --tags && git checkout v2.0.1`.
+1. Atualizar a `main`: `git checkout main && git pull` (versão 2.0.0 com o material do Demo Day).
 2. No `.env`: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD`, `ACESSASUS_MODO_DEMO=1`,
    `ACESSASUS_AMBIENTE=local`, `ACESSASUS_2FA_GESTOR=opcional` e, para ver e-mails sem SMTP real,
    `DJANGO_EMAIL_HOST=mailpit` e `DJANGO_EMAIL_PORT=1025`.
@@ -31,12 +31,12 @@ Modo de demonstração (dados fictícios)”). Todos os dados são fictícios (R
    docker compose exec web python manage.py seed_demo --reauditoria
    ```
    Sem Docker: `scripts\dev.ps1` (SQLite) faz o mesmo.
-4. Conferir `http://localhost:8000/saude/` → `"status": "ok"`, `"versao": "2.0.1"`.
+4. Conferir `http://localhost:8000/saude/` → `"status": "ok"`, `"versao": "2.0.0"`.
 5. Abrir as abas na ordem da fala (evita procurar arquivos, como pede o guia):
    1. Sistema logado como **auditora** (`http://localhost:8000`).
    2. Janela anônima na tela de entrada (para o Pietro).
    3. [Evidências](../defesa/evidencias.md) no GitHub (todos os links do Cadmo estão lá).
-6. Deixar o **vídeo de contingência** (`gravacao-contingencia-v2.0.1.webm`, 2 min, anexado à Release v2.0.1) aberto no
+6. Deixar o **vídeo de contingência** (`gravacao-contingencia-v2.0.0.webm`, 2 min) aberto no
    navegador, pausado. Para gravar de novo: `scripts/gravar_contingencia.py`.
 7. Fechar o `.env`, gerenciadores de senha e notificações. Nada de credencial real na tela.
 
@@ -74,7 +74,7 @@ Tudo em [evidencias.md](../defesa/evidencias.md), na ordem:
 3. **Revisão / code smell resolvido:** PR #15 — a 320 px as telas tinham rolagem horizontal (502 px); grade `1fr` →
    `minmax(0, 1fr)`; teste `test_reflow_a_320_px` impede a volta do defeito.
 4. **Rastreabilidade:** tabela requisito → PR → código → teste.
-5. **Documentação e entrega:** README, ADRs, CHANGELOG, Release v2.0.0 e tag v2.0.1.
+5. **Documentação e entrega:** README, ADRs, CHANGELOG, Release e tag v2.0.0.
 
 ## Etapa 4 — Demonstração do fluxo principal (Gustavo, 3 min)
 
@@ -82,7 +82,7 @@ Jornada de ponta a ponta: **entrada → processamento → persistência → resu
 
 | # | Ação | Requisito | O que a banca vê |
 |---|---|---|---|
-| 1 | Mostrar o rodapé do menu: versão e ambiente. | — | “AcessaSUS v2.0.1 · Ambiente: local · Modo de demonstração”. |
+| 1 | Mostrar o rodapé do menu: versão e ambiente. | — | “AcessaSUS v2.0.0 · Ambiente: local · Modo de demonstração”. |
 | 2 | *Nova auditoria* → projeto **Portal de demonstração (página com barreiras)** → criar. | RF001, RF002 | Checklist v2.0 com 55 critérios, todos pendentes. |
 | 3 | *Verificar esta página*. | ADR-12 | axe-core roda no Chromium: alertas em português nos critérios afetados (imagem sem texto alternativo, contraste…). |
 | 4 | Abrir **1.1.1** → *Preencher com os alertas* → Não Conforme → impacto **Alto**, alcance **Pontual**. | RF003, RF004, RN03 | Prévia **Média** ao vivo (3 pontos seria Baixa; o piso por impacto Alto leva a Média). |
@@ -118,7 +118,7 @@ Se sobrar tempo: *Plano de correção* e *Comparar com a anterior* na reauditori
 
 - **Sem internet:** a demo não depende de rede (página de demonstração interna e banco local).
 - **Docker falhou:** `scripts\dev.ps1` com SQLite e `seed_demo --reauditoria`.
-- **Sistema não sobe:** reproduzir o **vídeo de contingência** e anunciar: “Esta é a gravação de contingência da v2.0.1,
+- **Sistema não sobe:** reproduzir o **vídeo de contingência** e anunciar: “Esta é a gravação de contingência da v2.0.0,
   feita em ambiente local com dados fictícios; não é a demonstração ao vivo.” (o guia exige essa identificação).
 
 ## Checklist do guia (§9)

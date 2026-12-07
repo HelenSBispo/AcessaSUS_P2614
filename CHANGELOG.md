@@ -2,7 +2,7 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
-## [2.0.1] — 2026-12-06
+## Ajustes pós-entrega para o Demo Day (versão mantida em 2.0.0) — 2026-12-06
 
 ### Adicionado
 - **Modo de demonstração** (`ACESSASUS_MODO_DEMO`): portal fictício com barreiras propositais em `/demo/pagina-com-barreiras/`, analisado pela verificação automática sem acesso à rede; o `seed_demo` cria o projeto correspondente.

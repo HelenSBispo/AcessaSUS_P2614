@@ -7,7 +7,7 @@ Repositório: <https://github.com/HelenSBispo/AcessaSUS_P2614>.
 
 | Evidência | Link |
 |---|---|
-| Versão demonstrada | tag [`v2.0.1`](https://github.com/HelenSBispo/AcessaSUS_P2614/tree/v2.0.1), exibida no menu e em `/saude/` |
+| Versão demonstrada | **v2.0.0** (a versão entregue no P4), exibida no menu e em `/saude/`. A demo roda a `main`, que acrescenta à tag [`v2.0.0`](https://github.com/HelenSBispo/AcessaSUS_P2614/tree/v2.0.0) só o material do Demo Day e a correção RN04 do PR #22 (ver CHANGELOG) |
 | Release anterior com notas | [Release v2.0.0](https://github.com/HelenSBispo/AcessaSUS_P2614/releases/tag/v2.0.0) |
 | Notas de versão | [CHANGELOG.md](../../CHANGELOG.md) |
 | Tags do histórico | [v0.3.0, v1.0.0, v2.0.0](https://github.com/HelenSBispo/AcessaSUS_P2614/tags) |
@@ -91,7 +91,7 @@ Resposta em cadeia (requisito → implementação → teste → revisão → ver
 3. **Teste/aceite:** `test_servicos_auditoria_validacoes.py` e `test_p4_evidencias.py` (sem evidência, nada é gravado);
    na demo, o passo 5 mostra o bloqueio ao vivo.
 4. **Revisão:** PR #14 integrado na `main` só com a CI verde (lint, testes com PostgreSQL, cobertura ≥ 90%).
-5. **Versão:** tag `v2.0.1`, notas no CHANGELOG; a tela mostra a versão em execução.
+5. **Versão:** v2.0.0 (tag e Release), notas no CHANGELOG; a tela mostra a versão em execução.
 6. **Operação:** Docker Compose com PostgreSQL, worker, backup diário, HTTPS (Caddy) e `/saude/` para monitorar.
 
 **O que impede chamar de “pronto para todos os usuários” (dizer sem esconder):** não houve teste de usabilidade com
