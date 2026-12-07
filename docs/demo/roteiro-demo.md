@@ -4,14 +4,17 @@ Segue o *Guia de Apresentação do Projeto Integrador* (COMP0503, 2026.2): **15 
 falando. A divisão de falas abaixo é uma sugestão: ajustem entre vocês e cronometrem no ensaio. Slides em
 [`docs/apresentacao/`](../apresentacao/), com a fala de cada slide nas anotações do apresentador.
 
-| Tempo | Etapa do guia | Quem fala | Slides |
+| Tempo | Etapa do guia | Quem fala | Slides (modelo da disciplina) |
 |---|---|---|---|
-| 0:00–2:00 | Problema, solução e escopo | Guilherme (PO) | 1–3 |
-| 2:00–5:00 | Tecnologias, arquitetura e design | Helen | 4–6 |
-| 5:00–8:00 | Demonstração — fluxo principal | Gustavo | 7, depois o sistema |
-| 8:00–10:00 | Demonstração — validações, autorização e segurança | Pietro | — (sistema) |
-| 10:00–13:00 | Evidências de Engenharia | Cadmo | 8–11 (10 e 11 opcionais) |
-| 13:00–15:00 | Resultados, limites e pergunta final | Guilherme + todos | 12–14 |
+| 0:00–2:00 | Problema, solução e escopo | Guilherme (PO) | Capa, 1 e 2 |
+| 2:00–5:00 | Tecnologias, arquitetura e design | Helen | 3, 4 e 5 |
+| 5:00–8:00 | Evidências de Engenharia | Cadmo | 6, 7 e 8 |
+| 8:00–11:00 | Demonstração — fluxo principal | Gustavo | 9, depois o sistema |
+| 11:00–13:00 | Demonstração — validações, autorização e segurança | Pietro | sistema |
+| 13:00–15:00 | Resultados, limites e pergunta final | Guilherme + todos | 10, 11 e 12 |
+
+Os slides seguem o modelo enviado pela professora (*Template_Demonstrao_Projeto_ES_2026-2*), que põe a demonstração no
+slide 9, depois das evidências; por isso o Cadmo fala antes da demo. Os tempos de cada etapa são os do guia.
 
 Versão demonstrada: **tag `v2.0.1`** (aparece no menu lateral e na tela de entrada: “AcessaSUS v2.0.1 · Ambiente: local ·
 Modo de demonstração (dados fictícios)”). Todos os dados são fictícios (RN04).
@@ -47,21 +50,33 @@ privilégio — é a conta usada na demo), `gestor@exemplo.org` (Gestor de TI), 
   corrigida.
 - **Solução entregue:** checklist WCAG 2.2 A/AA (55 critérios, com eMAG 3.1), não conformidades com evidência,
   severidade calculada, relatório PDF/planilha, plano de correção e reauditoria.
-- **Escopo:** RF001–RF007 implementados (slide 3). Fora do escopo: auditoria de aplicativos móveis, validação com
+- **Escopo:** RF001–RF007 implementados (slide 2). Fora do escopo: auditoria de aplicativos móveis, validação com
   usuários reais.
 
 ## Etapa 2 — Tecnologias, arquitetura e design (Helen, 3 min)
 
-- **Stack com justificativa (slide 4):** Django 5.2 (equipe conhece Python, admin e autenticação prontos), PostgreSQL 16
+- **Stack com justificativa (slide 5):** Django 5.2 (equipe conhece Python, admin e autenticação prontos), PostgreSQL 16
   (integridade transacional e fila com `SKIP LOCKED`), templates no servidor (acessibilidade sem depender de JavaScript),
   WeasyPrint (PDF), axe-core + Playwright (verificação automática), pytest, GitHub Actions, Docker Compose.
-- **Arquitetura (slide 5):** monólito modular, 7 apps + módulo puro de severidade, worker separado, Caddy com HTTPS.
+- **Arquitetura (slide 3):** monólito modular, 7 apps + módulo puro de severidade, worker separado, Caddy com HTTPS.
 - **Decisão de design:** a regra de severidade é uma função pura, sem Django (ADR-06): alta coesão, zero acoplamento com
   banco, testável isoladamente (`apps/severidade/regra.py`).
 - **Trade-off:** fila no PostgreSQL em vez de Celery + Redis (ADR-10). Ganhamos um serviço a menos para operar; perdemos
   vazão alta, que o volume do projeto não exige. Microsserviços foram rejeitados pelo mesmo motivo (ADR-01).
 
-## Etapa 3 — Demonstração do fluxo principal (Gustavo, 3 min)
+## Etapa 3 — Evidências de Engenharia (Cadmo, 3 min)
+
+Tudo em [evidencias.md](../defesa/evidencias.md), na ordem:
+
+1. **Git e colaboração:** lista de PRs com autores; commits de cada integrante.
+2. **Testes com resultado:** última execução verde da CI (lint, testes com PostgreSQL, cobertura ≥ 90%, axe-core em 44
+   telas, build Docker). Citar números reais, nunca “testamos tudo”.
+3. **Revisão / code smell resolvido:** PR #15 — a 320 px as telas tinham rolagem horizontal (502 px); grade `1fr` →
+   `minmax(0, 1fr)`; teste `test_reflow_a_320_px` impede a volta do defeito.
+4. **Rastreabilidade:** tabela requisito → PR → código → teste.
+5. **Documentação e entrega:** README, ADRs, CHANGELOG, Release v2.0.0 e tag v2.0.1.
+
+## Etapa 4 — Demonstração do fluxo principal (Gustavo, 3 min)
 
 Jornada de ponta a ponta: **entrada → processamento → persistência → resultado observável**.
 
@@ -76,9 +91,9 @@ Jornada de ponta a ponta: **entrada → processamento → persistência → resu
 | 7 | **Cenário de exceção 2:** *Concluir auditoria*. | RN06 | Conclusão recusada com a lista de critérios pendentes. |
 | 8 | Painel → auditoria concluída **Agendamento de Exames** → *Baixar PDF*. | RF005 | Relatório com falhas ordenadas por severidade e evidências. |
 
-Frase de fechamento: “Os mesmos passos estão cobertos por testes automatizados; o Cadmo mostra os resultados.”
+Frase de fechamento: “Os mesmos passos estão cobertos pelos testes que o Cadmo mostrou.”
 
-## Etapa 3 — Validações, autorização e segurança (Pietro, 2 min)
+## Etapa 4 — Validações, autorização e segurança (Pietro, 2 min)
 
 | # | Ação | Requisito | O que a banca vê |
 |---|---|---|---|
@@ -88,18 +103,6 @@ Frase de fechamento: “Os mesmos passos estão cobertos por testes automatizado
 | 12 | Janela anônima, conta `gestor@exemplo.org` → errar a senha 5 vezes e tentar a 6ª. | RNF007, RA-02 | “Acesso bloqueado temporariamente” (contador no banco). Use o gestor para não travar a conta da auditora. |
 
 Se sobrar tempo: *Plano de correção* e *Comparar com a anterior* na reauditoria (2 corrigidas, 2 persistentes).
-
-## Etapa 4 — Evidências de Engenharia (Cadmo, 3 min)
-
-Tudo em [evidencias.md](../defesa/evidencias.md), na ordem:
-
-1. **Git e colaboração:** lista de PRs com autores; commits de cada integrante.
-2. **Testes com resultado:** última execução verde da CI (lint, testes com PostgreSQL, cobertura ≥ 90%, axe-core em 44
-   telas, build Docker). Citar números reais, nunca “testamos tudo”.
-3. **Revisão / code smell resolvido:** PR #15 — a 320 px as telas tinham rolagem horizontal (502 px); grade `1fr` →
-   `minmax(0, 1fr)`; teste `test_reflow_a_320_px` impede a volta do defeito.
-4. **Rastreabilidade:** tabela requisito → PR → código → teste.
-5. **Documentação e entrega:** README, ADRs, CHANGELOG, Release v2.0.0 e tag v2.0.1.
 
 ## Etapa 5 — Resultados e conclusão (Guilherme + todos, 2 min)
 
@@ -125,6 +128,6 @@ Tudo em [evidencias.md](../defesa/evidencias.md), na ordem:
 - [ ] Roteiro validado no ambiente, com dados fictícios.
 - [ ] Diagrama e stack legíveis e iguais ao sistema.
 - [ ] Repositório, README, testes, issues, commits e PRs acessíveis (links em `evidencias.md`).
-- [ ] Qualidade, limitações e dívida técnica explícitas (slides 8 e 12).
+- [ ] Qualidade, limitações e dívida técnica explícitas (slides 7 e 10).
 - [ ] Nenhuma credencial ou dado pessoal real na tela.
 - [ ] Ensaio completo cronometrado em até 15 minutos.

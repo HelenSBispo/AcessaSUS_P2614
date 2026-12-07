@@ -9,7 +9,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 - Alertas da verificação automática **em português**, com a tradução oficial do axe-core 4.14.1 (MPL-2.0) e os níveis de impacto traduzidos.
 - README com selo da CI e capturas de tela; guia de defesa por integrante (`docs/defesa/guia-de-defesa.md`).
 - **Versão e ambiente na tela** (menu lateral e tela de entrada) e no `/saude/`, lidos do `pyproject.toml` e de `ACESSASUS_AMBIENTE`.
-- Material do Demo Day no formato do guia da disciplina: roteiro de 15 min com falas por integrante, evidências e rastreabilidade (`docs/defesa/evidencias.md`) e slides (`docs/apresentacao/`).
+- Material do Demo Day no formato do guia da disciplina: roteiro de 15 min com falas por integrante, evidências e rastreabilidade (`docs/defesa/evidencias.md`) e slides no modelo da professora (`docs/apresentacao/`).
 - `scripts/gravar_contingencia.py`: grava o vídeo de contingência identificado como tal.
 
 ### Corrigido
