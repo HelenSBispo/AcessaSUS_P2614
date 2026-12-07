@@ -40,6 +40,7 @@
           <a href="{% url 'contas:minha_conta' %}" {% if nome == 'minha_conta' %}aria-current="page"{% endif %}>Minha conta</a>
           <form method="post" action="{% url 'contas:sair' %}">{% csrf_token %}<button type="submit" class="link-sair">Sair</button></form>
         </div>
+        {% include "_versao.html" %}
       </div>
       {% endwith %}
     </div></header>

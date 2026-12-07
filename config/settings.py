@@ -96,6 +96,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.contas.context_processors.perfil",
+                "apps.contas.context_processors.sistema",
             ],
         },
     },
@@ -263,3 +264,19 @@ DOIS_FATORES_GESTOR = os.environ.get("ACESSASUS_2FA_GESTOR", "").strip().lower()
 # Modo de demonstração: serve /demo/pagina-com-barreiras/ (portal fictício com barreiras propositais), que a verificação
 # automática analisa sem acesso à rede. Ligado por padrão só em desenvolvimento; desligue em produção.
 ACESSASUS_MODO_DEMO = env_bool_ou_auto("ACESSASUS_MODO_DEMO", DEBUG)
+
+
+def ler_versao() -> str:
+    """Versão do produto, lida do pyproject.toml (fonte única), para identificar na tela o que está rodando."""
+    import tomllib
+
+    try:
+        with open(BASE_DIR / "pyproject.toml", "rb") as arquivo:
+            return tomllib.load(arquivo)["project"]["version"]
+    except (OSError, KeyError, tomllib.TOMLDecodeError):
+        return "desconhecida"
+
+
+ACESSASUS_VERSAO = ler_versao()
+# Ambiente mostrado na tela e no /saude/ (ex.: "local", "homologação", "produção").
+ACESSASUS_AMBIENTE = os.environ.get("ACESSASUS_AMBIENTE", "").strip() or ("local" if DEBUG else "produção")

@@ -164,8 +164,8 @@ Indicadores dos objetivos OBJ01–OBJ03 (P1 §4.2.1): `python manage.py medir_ob
 
 ```bash
 ruff check . && ruff format --check .     # lint e formatação
-pytest -m "not e2e" --cov                 # unitários e integração (378 testes, cobertura ≥ 90%; os de PDF são pulados se faltar o Pango)
-playwright install chromium && pytest -m e2e   # navegador (19 testes): axe-core em 44 telas, reflow a 320 px, teclado, cadastro→aprovação, verificação automática real
+pytest -m "not e2e" --cov                 # unitários e integração (399 testes, cobertura ≥ 90%; os de PDF são pulados se faltar o Pango)
+playwright install chromium && pytest -m e2e   # navegador (20 testes): axe-core em 44 telas, reflow a 320 px, teclado, cadastro→aprovação, verificação automática real
 ```
 
 A integração contínua (`.github/workflows/ci.yml`) executa lint, testes com PostgreSQL e cobertura mínima de 90%, verificação de acessibilidade, validação do `docker-compose` e build da imagem Docker a cada push e pull request na `main`.
@@ -195,7 +195,7 @@ deploy/            Caddyfile do proxy HTTPS com Let's Encrypt (DT-02)
 
 ## Documentação do projeto
 
-Documentos P1, P2, P3 e P4 entregues no SIGAA. Decisões arquiteturais em [`docs/adr`](docs/adr). Convenções de contribuição em [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Documentos P1, P2, P3 e P4 entregues no SIGAA. Para o Demo Day: [roteiro](docs/demo/roteiro-demo.md), [evidências e rastreabilidade](docs/defesa/evidencias.md) e [slides](docs/apresentacao/). Decisões arquiteturais em [`docs/adr`](docs/adr). Convenções de contribuição em [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Créditos de terceiros
 

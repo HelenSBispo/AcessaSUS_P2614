@@ -1,74 +1,133 @@
-# Roteiro da demonstração — AcessaSUS v2.0
+# Roteiro do Demo Day — AcessaSUS v2.0.1
 
-Duração alvo: **15 minutos** (versão curta de 10 minutos no fim). Organizado por pessoa, para trocar de login o mínimo possível. Todos os dados são fictícios (RN04).
+Segue o *Guia de Apresentação do Projeto Integrador* (COMP0503, 2026.2): **15 minutos**, cinco etapas, todos os integrantes
+falando. A divisão de falas abaixo é uma sugestão: ajustem entre vocês e cronometrem no ensaio. Slides em
+[`docs/apresentacao/`](../apresentacao/), com a fala de cada slide nas anotações do apresentador.
 
-## Preparação (no dia anterior)
+| Tempo | Etapa do guia | Quem fala | Slides (modelo da disciplina) |
+|---|---|---|---|
+| 0:00–2:00 | Problema, solução e escopo | Guilherme (PO) | Capa, 1 e 2 |
+| 2:00–5:00 | Tecnologias, arquitetura e design | Helen | 3, 4 e 5 |
+| 5:00–8:00 | Evidências de Engenharia | Cadmo | 6, 7 e 8 |
+| 8:00–11:00 | Demonstração — fluxo principal | Gustavo | 9, depois o sistema |
+| 11:00–13:00 | Demonstração — validações, autorização e segurança | Pietro | sistema |
+| 13:00–15:00 | Resultados, limites e pergunta final | Guilherme + todos | 10, 11 e 12 |
 
-1. No `.env`: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD` e, para ver os e-mails sem SMTP real, `DJANGO_EMAIL_HOST=mailpit` e `DJANGO_EMAIL_PORT=1025`.
-2. Verificação em duas etapas do Gestor:
-   - **Vai mostrar a 2FA?** Deixe `ACESSASUS_2FA_GESTOR` vazio (obrigatória) e tenha um celular com aplicativo autenticador. Entre uma vez como **gestor** e como **admin** antes da apresentação (a 2FA vale para os dois), configure e guarde os códigos de recuperação.
-   - **Não vai mostrar?** Use `ACESSASUS_2FA_GESTOR=opcional`.
+Os slides seguem o modelo enviado pela professora (*Template_Demonstrao_Projeto_ES_2026-2*), que põe a demonstração no
+slide 9, depois das evidências; por isso o Cadmo fala antes da demo. Os tempos de cada etapa são os do guia.
+
+Versão demonstrada: **tag `v2.0.1`** (aparece no menu lateral e na tela de entrada: “AcessaSUS v2.0.1 · Ambiente: local ·
+Modo de demonstração (dados fictícios)”). Todos os dados são fictícios (RN04).
+
+## Preparação (na véspera e 30 min antes)
+
+1. Baixar a versão exata: `git fetch --tags && git checkout v2.0.1`.
+2. No `.env`: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD`, `ACESSASUS_MODO_DEMO=1`,
+   `ACESSASUS_AMBIENTE=local`, `ACESSASUS_2FA_GESTOR=opcional` e, para ver e-mails sem SMTP real,
+   `DJANGO_EMAIL_HOST=mailpit` e `DJANGO_EMAIL_PORT=1025`.
 3. Subir e popular:
    ```bash
    docker compose --profile email up --build -d
    docker compose exec web python manage.py seed_demo --reauditoria
    ```
-   O `--reauditoria` deixa pronta uma reauditoria concluída (2 falhas corrigidas, 2 persistentes) para a comparação e a evolução.
-4. No `.env`, ligue `ACESSASUS_MODO_DEMO=1`. O `seed_demo` cria o projeto **“Portal de demonstração (página com barreiras)”**, um portal fictício servido pelo próprio sistema. A verificação do passo 9 roda **sem internet**, e os alertas aparecem em português.
-5. Abra quatro abas: aplicação (http://localhost:8000), uma janela anônima para outro usuário, Mailpit (http://localhost:8025) e o GitHub Actions do repositório.
+   Sem Docker: `scripts\dev.ps1` (SQLite) faz o mesmo.
+4. Conferir `http://localhost:8000/saude/` → `"status": "ok"`, `"versao": "2.0.1"`.
+5. Abrir as abas na ordem da fala (evita procurar arquivos, como pede o guia):
+   1. Sistema logado como **auditora** (`http://localhost:8000`).
+   2. Janela anônima na tela de entrada (para o Pietro).
+   3. [Evidências](../defesa/evidencias.md) no GitHub (todos os links do Cadmo estão lá).
+6. Deixar o **vídeo de contingência** (`gravacao-contingencia-v2.0.1.webm`, 2 min, anexado à Release v2.0.1) aberto no
+   navegador, pausado. Para gravar de novo: `scripts/gravar_contingencia.py`.
+7. Fechar o `.env`, gerenciadores de senha e notificações. Nada de credencial real na tela.
 
-Contas (senha `Demo@AcessaSUS2026`): `admin@exemplo.org` (administrador), `gestor@exemplo.org` (Gestor de TI), `auditora@exemplo.org` (Auditora). `beatriz.rocha@exemplo.org` aguarda aprovação.
+Contas de demonstração (senha `Demo@AcessaSUS2026`, só existem no banco local): `auditora@exemplo.org` (Auditor, baixo
+privilégio — é a conta usada na demo), `gestor@exemplo.org` (Gestor de TI), `admin@exemplo.org` (administrador).
 
-## Roteiro (15 min)
+## Etapa 1 — Problema, solução e escopo (Guilherme, 2 min)
 
-### Bloco 1 — Contas, órgãos e e-mail (3 min)
+- **Quem usa:** auditores de acessibilidade e Gestores de TI de órgãos de saúde (secretarias, hospitais).
+- **Problema:** auditorias em planilha, evidências espalhadas, sem critério de prioridade e sem saber se a falha foi
+  corrigida.
+- **Solução entregue:** checklist WCAG 2.2 A/AA (55 critérios, com eMAG 3.1), não conformidades com evidência,
+  severidade calculada, relatório PDF/planilha, plano de correção e reauditoria.
+- **Escopo:** RF001–RF007 implementados (slide 2). Fora do escopo: auditoria de aplicativos móveis, validação com
+  usuários reais.
 
-| # | O que fazer | Requisito/ADR | O que aparece |
+## Etapa 2 — Tecnologias, arquitetura e design (Helen, 3 min)
+
+- **Stack com justificativa (slide 5):** Django 5.2 (equipe conhece Python, admin e autenticação prontos), PostgreSQL 16
+  (integridade transacional e fila com `SKIP LOCKED`), templates no servidor (acessibilidade sem depender de JavaScript),
+  WeasyPrint (PDF), axe-core + Playwright (verificação automática), pytest, GitHub Actions, Docker Compose.
+- **Arquitetura (slide 3):** monólito modular, 7 apps + módulo puro de severidade, worker separado, Caddy com HTTPS.
+- **Decisão de design:** a regra de severidade é uma função pura, sem Django (ADR-06): alta coesão, zero acoplamento com
+  banco, testável isoladamente (`apps/severidade/regra.py`).
+- **Trade-off:** fila no PostgreSQL em vez de Celery + Redis (ADR-10). Ganhamos um serviço a menos para operar; perdemos
+  vazão alta, que o volume do projeto não exige. Microsserviços foram rejeitados pelo mesmo motivo (ADR-01).
+
+## Etapa 3 — Evidências de Engenharia (Cadmo, 3 min)
+
+Tudo em [evidencias.md](../defesa/evidencias.md), na ordem:
+
+1. **Git e colaboração:** lista de PRs com autores; commits de cada integrante.
+2. **Testes com resultado:** última execução verde da CI (lint, testes com PostgreSQL, cobertura ≥ 90%, axe-core em 44
+   telas, build Docker). Citar números reais, nunca “testamos tudo”.
+3. **Revisão / code smell resolvido:** PR #15 — a 320 px as telas tinham rolagem horizontal (502 px); grade `1fr` →
+   `minmax(0, 1fr)`; teste `test_reflow_a_320_px` impede a volta do defeito.
+4. **Rastreabilidade:** tabela requisito → PR → código → teste.
+5. **Documentação e entrega:** README, ADRs, CHANGELOG, Release v2.0.0 e tag v2.0.1.
+
+## Etapa 4 — Demonstração do fluxo principal (Gustavo, 3 min)
+
+Jornada de ponta a ponta: **entrada → processamento → persistência → resultado observável**.
+
+| # | Ação | Requisito | O que a banca vê |
 |---|---|---|---|
-| 1 | **Administrador** → menu *Órgãos*. | ADR-09 | Dois órgãos fictícios; cada um só vê os próprios dados. |
-| 2 | Janela anônima → *Criar conta* como “Davi”, órgão **SMS-EX**, perfil Auditor. Tentar entrar. | RF007, RN05 | “Seu cadastro ainda aguarda aprovação” (só depois da senha correta). Mailpit: aviso ao Gestor da SMS-EX. |
-| 3 | **Gestor** → *Usuários* → aprovar Davi como Auditor. | RF007, ADR-08 | “Aprovado como Auditor”; contador do menu diminui. Mailpit: “Seu acesso foi liberado” para Davi. |
-| 4 | Janela anônima → *Esqueci minha senha* com o e-mail do Davi → abrir o link no Mailpit → nova senha → entrar. | RF006 | E-mail em HTML com botão; link de uso único; “Senha alterada”. |
+| 1 | Mostrar o rodapé do menu: versão e ambiente. | — | “AcessaSUS v2.0.1 · Ambiente: local · Modo de demonstração”. |
+| 2 | *Nova auditoria* → projeto **Portal de demonstração (página com barreiras)** → criar. | RF001, RF002 | Checklist v2.0 com 55 critérios, todos pendentes. |
+| 3 | *Verificar esta página*. | ADR-12 | axe-core roda no Chromium: alertas em português nos critérios afetados (imagem sem texto alternativo, contraste…). |
+| 4 | Abrir **1.1.1** → *Preencher com os alertas* → Não Conforme → impacto **Alto**, alcance **Pontual**. | RF003, RF004, RN03 | Prévia **Média** ao vivo (3 pontos seria Baixa; o piso por impacto Alto leva a Média). |
+| 5 | **Cenário de exceção 1:** apagar a evidência e salvar. | RN02 | Registro bloqueado com mensagem; nada é gravado. |
+| 6 | Restaurar a evidência e salvar. | RF003 | Critério marcado como Não Conforme; contador e matriz atualizados (persistido). |
+| 7 | **Cenário de exceção 2:** *Concluir auditoria*. | RN06 | Conclusão recusada com a lista de critérios pendentes. |
+| 8 | Painel → auditoria concluída **Agendamento de Exames** → *Baixar PDF*. | RF005 | Relatório com falhas ordenadas por severidade e evidências. |
 
-### Bloco 2 — Auditoria com o checklist completo (5 min)
+Frase de fechamento: “Os mesmos passos estão cobertos pelos testes que o Cadmo mostrou.”
 
-| # | O que fazer | Requisito/ADR | O que aparece |
+## Etapa 4 — Validações, autorização e segurança (Pietro, 2 min)
+
+| # | Ação | Requisito | O que a banca vê |
 |---|---|---|---|
-| 5 | **Auditora** → menu *Checklist* → v2.0. | RF002, RNF005 | 55 critérios da WCAG 2.2 A/AA por princípio, com eMAG e “como verificar”; v1.0 ainda publicada. |
-| 6 | *Projetos* → novo projeto “Demo ao vivo” → adicionar uma página com `?cpf=123.456.789-01` na URL. | RN04, RA-04 | “URL recusada: …” — a página não é cadastrada. |
-| 7 | *Nova auditoria* no projeto “Portal de demonstração (página com barreiras)”. Opcional: abrir `/demo/pagina-com-barreiras/` para mostrar a página. | RF001, RF002 | Auditoria criada com o checklist vigente (v2.0). |
-| 8 | Checklist → *Equipe da auditoria* → adicionar Davi como coautor. | ADR-09 | Davi passa a ver e avaliar; só a auditora conclui. |
-| 9 | *Verificar esta página*. | ADR-12 | Resumo do axe-core e selos “Verificação automática” nos critérios afetados, com alertas em português (imagem sem texto alternativo, contraste, botão e link sem nome, idioma da página). Lembrar: sem alerta ≠ conforme. |
-| 10 | Abrir um critério com selo (ex.: 1.1.1) → *Preencher com os alertas* → escolher Não Conforme e apagar a evidência → Salvar. | RF003, RN02 | Lista de elementos afetados; sem evidência o registro é bloqueado e nada é gravado. |
-| 11 | Restaurar a observação, escolher impacto **Alto** e alcance **Pontual**. | RF004, RN03 | Prévia “Média” (piso por impacto) e célula destacada na matriz. |
-| 12 | *Concluir auditoria* com pendências. | RF002, RN06 | Lista de pendências (HTTP 409). |
+| 9 | Auditora → *Projetos* → novo projeto → página com URL `https://usuario:senha@portal.gov.br`. | RN04 (PR #22) | “URL recusada”; a senha não aparece na mensagem. |
+| 10 | Mesma tela, URL com `?cpf=123.456.789-01`. | RN04 | Recusada: dado pessoal na URL. |
+| 11 | Auditora abre `/contas/usuarios/`. | RN05 | Página 403: Auditor não gerencia usuários (autorização por perfil). |
+| 12 | Janela anônima, conta `gestor@exemplo.org` → errar a senha 5 vezes e tentar a 6ª. | RNF007, RA-02 | “Acesso bloqueado temporariamente” (contador no banco). Use o gestor para não travar a conta da auditora. |
 
-### Bloco 3 — Depois da auditoria (4 min)
+Se sobrar tempo: *Plano de correção* e *Comparar com a anterior* na reauditoria (2 corrigidas, 2 persistentes).
 
-| # | O que fazer | Requisito/ADR | O que aparece |
-|---|---|---|---|
-| 13 | Painel → auditoria concluída “Agendamento de Exames” → *Baixar PDF* duas vezes → *Planilha (Excel)*. | RF005, RA-01 | Captura de tela no relatório; 2º PDF instantâneo; planilha com abas “Não conformidades” e “Resumo”. |
-| 14 | *Plano de correção* → atualizar 2.1.1: Em correção, responsável “Fornecedor do portal”, prazo **ontem**. | Acompanhamento | Indicador “com prazo vencido”; aviso no painel. |
-| 15 | Abrir a reauditoria (#3) → *Comparar com a anterior*. | Acompanhamento | 2 corrigidas, 2 persistentes, 0 novas. No plano da auditoria anterior, 1.1.1 e 2.4.4 aparecem como Corrigidas “na reauditoria”. |
-| 16 | *Projetos* → Agendamento de Exames → *Evolução*. | Acompanhamento | Conformidade subindo, não conformidades por severidade e por princípio e a taxa de correção do projeto. |
+## Etapa 5 — Resultados e conclusão (Guilherme + todos, 2 min)
 
-### Bloco 4 — Gestão, segurança e LGPD (2 min)
+- **Entregue:** RF001–RF007, acompanhamento de correções, vários órgãos, verificação automática, LGPD e 2FA.
+- **Limites (dizer com transparência):** sem validação com auditores reais (RNF001 e pesos da severidade); verificação
+  automática só para páginas públicas; ensaio de carga ainda o da v1.0; poucas revisões formais (aprovação) nos PRs.
+- **Dívida técnica, na ordem de prioridade que sugerimos (registrada no §9 do P4):** 1) DT-12 segredo TOTP sem
+  criptografia; 2) L-04 repetir o ensaio de carga na v2.0; 3) DT-11 dependências mútuas entre módulos.
+- **Próximos passos:** teste de usabilidade com auditores, cifrar o segredo TOTP, ensaio de carga da v2.0.
+- **Pergunta final** — resposta pronta em [evidencias.md](../defesa/evidencias.md#pergunta-final-de-defesa).
 
-| # | O que fazer | Requisito/ADR | O que aparece |
-|---|---|---|---|
-| 17 | **Gestor** entra: se a 2FA estiver obrigatória, digita o código do celular. | ADR-11, RNF007 | Segunda etapa do login; códigos de recuperação como alternativa. |
-| 18 | Menu *Atividades* → filtrar pela auditora. | Governança | Trilha com login, projeto, avaliações, verificação, exportações; botão CSV. |
-| 19 | *Minha conta* → *Baixar meus dados*; mostrar *Excluir minha conta* sem confirmar. | LGPD | JSON com conta, aceites, auditorias e atividades; explicação da anonimização. |
-| 20 | Gestor abre `/projetos/novo/`; depois, em janela anônima, errar a senha 5 vezes. | RN05, RA-02 | Página 403; “Acesso bloqueado temporariamente”. |
-| 21 | GitHub Actions + `docs/adr` + `docs/acessibilidade`. | ADR-07 | Lint, 378 testes com PostgreSQL e cobertura ≥ 90%, 19 testes de navegador (axe-core em 44 telas, 0 violações), build Docker. |
+## Plano de contingência
 
-## Versão curta (10 min)
+- **Sem internet:** a demo não depende de rede (página de demonstração interna e banco local).
+- **Docker falhou:** `scripts\dev.ps1` com SQLite e `seed_demo --reauditoria`.
+- **Sistema não sobe:** reproduzir o **vídeo de contingência** e anunciar: “Esta é a gravação de contingência da v2.0.1,
+  feita em ambiente local com dados fictícios; não é a demonstração ao vivo.” (o guia exige essa identificação).
 
-Passos 2, 3, 5, 7, 9, 10, 11, 13, 15, 16, 18 e 21.
+## Checklist do guia (§9)
 
-## Plano B
-
-- **Sem internet:** a verificação do passo 9 já não depende de rede (página de demonstração interna). Só confira que `ACESSASUS_MODO_DEMO=1` está no `.env`.
-- **Docker falhou:** `scripts\dev.ps1` (Windows) ou `python manage.py runserver` com SQLite e `seed_demo --reauditoria`. Sem SMTP, os e-mails aparecem no terminal do `runserver`.
-- **Celular indisponível para a 2FA:** use um dos códigos de recuperação guardados na preparação.
-- **Qualquer outro problema:** capturas de tela do P4 e a gravação do ensaio.
+- [ ] Slides com nomes, responsabilidades, versão, problema e produto entregue.
+- [ ] Todos com fala definida e ensaiada (tabela no topo).
+- [ ] Roteiro validado no ambiente, com dados fictícios.
+- [ ] Diagrama e stack legíveis e iguais ao sistema.
+- [ ] Repositório, README, testes, issues, commits e PRs acessíveis (links em `evidencias.md`).
+- [ ] Qualidade, limitações e dívida técnica explícitas (slides 7 e 10).
+- [ ] Nenhuma credencial ou dado pessoal real na tela.
+- [ ] Ensaio completo cronometrado em até 15 minutos.

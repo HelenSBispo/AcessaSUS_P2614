@@ -659,7 +659,12 @@ def saude(request):
         logger.exception("falha no health check do banco")
         banco = "erro"
     status = 200 if banco == "ok" else 503
-    corpo = {"status": "ok" if status == 200 else "erro", "banco": banco}
+    corpo = {
+        "status": "ok" if status == 200 else "erro",
+        "versao": settings.ACESSASUS_VERSAO,
+        "ambiente": settings.ACESSASUS_AMBIENTE,
+        "banco": banco,
+    }
     if banco == "ok":
         from apps.tarefas.fila import em_segundo_plano, estado_da_fila
 
