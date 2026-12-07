@@ -1,6 +1,6 @@
 [project]
 name = "acessasus"
-version = "2.0.1"
+version = "2.0.0"
 description = "Plataforma de apoio à auditoria de acessibilidade digital em serviços do SUS (Projeto Integrador COMP0503/UFS)"
 requires-python = ">=3.12"
 

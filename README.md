@@ -11,7 +11,7 @@ Projeto Integrador da disciplina **COMP0503 — Engenharia de Software** (DCOMP/
 | Gustavo de Jesus Rodrigues | Helen da Silva Bispo |
 | Pietro Oliveira Lima | |
 
-**Versão atual: v2.0.1** — checklist WCAG 2.2 A/AA completo, vários órgãos, plano de correção, reauditoria, verificação automática, verificação em duas etapas e LGPD. Mudanças em [`CHANGELOG.md`](CHANGELOG.md).
+**Versão atual: v2.0.0** — checklist WCAG 2.2 A/AA completo, vários órgãos, plano de correção, reauditoria, verificação automática, verificação em duas etapas e LGPD. Mudanças em [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Em imagens
 

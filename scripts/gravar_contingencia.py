@@ -1,4 +1,4 @@
-"""Grava o vídeo de contingência do Demo Day (AcessaSUS v2.0.1, ambiente local, dados fictícios).
+"""Grava o vídeo de contingência do Demo Day (AcessaSUS v2.0.0, ambiente local, dados fictícios).
 
 Uso: com o servidor em http://127.0.0.1:8765 (ACESSASUS_MODO_DEMO=1, ACESSASUS_URL_PUBLICA=http://127.0.0.1:8765)
 e o banco recém-populado com `seed_demo --reauditoria`, rode `python scripts/gravar_contingencia.py PASTA_DE_SAIDA`.
@@ -20,7 +20,7 @@ SOBREPOSICAO = """
     if (document.getElementById('gc-faixa')) return;
     const f = document.createElement('div');
     f.id = 'gc-faixa';
-    f.textContent = 'GRAVAÇÃO DE CONTINGÊNCIA — AcessaSUS v2.0.1 · ambiente local · dados fictícios · não é a demonstração ao vivo';
+    f.textContent = 'GRAVAÇÃO DE CONTINGÊNCIA — AcessaSUS v2.0.0 · ambiente local · dados fictícios · não é a demonstração ao vivo';
     Object.assign(f.style, {position:'fixed', top:'0', left:'0', right:'0', zIndex:'99999', background:'#8a1c1c', color:'#fff',
       font:'700 15px Arial, sans-serif', padding:'6px 12px', textAlign:'center', pointerEvents:'none'});
     const l = document.createElement('div');
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     page = ctx.new_page()
 
     page.goto(B + "/contas/entrar/")
-    legenda(page, "Tela de entrada: versão v2.0.1, ambiente local, modo de demonstração", 1200)
+    legenda(page, "Tela de entrada: versão v2.0.0, ambiente local, modo de demonstração", 1200)
     page.locator(".rodape-publico .versao").scroll_into_view_if_needed()
     page.wait_for_timeout(2500)
     legenda(page, "Entrada como auditora (conta de baixo privilégio)", 1000)
@@ -166,7 +166,7 @@ with sync_playwright() as p:
         entrar(page, "gestor@exemplo.org", "senha-errada")
         page.wait_for_load_state()
     legenda(page, "Conta bloqueada temporariamente (contador no banco, vale para todos os servidores)", 3500)
-    legenda(page, "Fim da gravação de contingência — AcessaSUS v2.0.1", 2500)
+    legenda(page, "Fim da gravação de contingência — AcessaSUS v2.0.0", 2500)
 
     video = page.video
     ctx.close()
