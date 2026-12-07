@@ -17,7 +17,7 @@
       {% include "_mensagens.html" %}
       {% block conteudo %}{% endblock %}
     </main>
-    <footer class="rodape-publico"><a href="{% url 'termos' %}">Termo de uso e privacidade</a></footer>
+    <footer class="rodape-publico"><a href="{% url 'termos' %}">Termo de uso e privacidade</a>{% include "_versao.html" %}</footer>
   </div>
 </div>
 {% endblock %}

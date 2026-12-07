@@ -68,6 +68,7 @@ p { margin: 0 0 .9rem; max-width: 70ch; }
 .conta-acoes a { color: #e8eef5; min-height: 24px; display: inline-flex; align-items: center; }
 .conta-acoes a[aria-current="page"] { background: #fff; color: var(--tinta); font-weight: 700; padding: .2rem .5rem; border-radius: 6px; text-decoration: none; }
 .conta form { margin: 0; }
+.conta .versao { color: #c6d2df; font-size: .85rem; margin: .75rem 0 0; }
 .link-sair { background: none; border: 0; color: #e8eef5; font: inherit; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; padding: .25rem .4rem; min-height: 24px; display: inline-flex; align-items: center; }
 
 .principal { padding: 2rem clamp(1rem, 3vw, 2.75rem) 3rem; max-width: 76rem; width: 100%; }
@@ -262,7 +263,7 @@ pre.codigo-evidencia { white-space: pre-wrap; overflow-wrap: anywhere; backgroun
 .principios strong { display: block; color: #fff; font-size: 1.1rem; }
 .principios span { color: #c6d2df; font-size: .95rem; }
 .normas { color: #c6d2df; font-size: .95rem; margin: 0; }
-.publica-conteudo { display: flex; align-items: center; justify-content: center; padding: clamp(1.5rem, 4vw, 4rem); }
+.publica-conteudo { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(1.5rem, 4vw, 4rem); }
 .publica-conteudo > main { width: 100%; max-width: 30rem; }
 .publica-conteudo > main.largo { max-width: 38rem; }
 .publica-conteudo .formulario { margin-top: 1.5rem; }
@@ -327,5 +328,6 @@ details.equipe[open] summary { margin-bottom: .75rem; }
 .codigos-recuperacao { font-family: ui-monospace, Consolas, monospace; font-size: 1.05rem; columns: 2; list-style: none; padding: 0; }
 .sugestao-axe { border-left: 6px solid var(--media); }
 .normas a { color: #fff; text-decoration: underline; }
-.rodape-publico { margin-top: 2rem; font-size: .95rem; }
+.rodape-publico { margin-top: 2rem; font-size: .95rem; width: 100%; max-width: 30rem; }
+.rodape-publico .versao { margin: .5rem 0 0; color: #4a5563; font-size: .85rem; }
 .menu ul, .menu a { position: relative; }  /* texto oculto do contador fica dentro da área com rolagem (reflow 1.4.10) */

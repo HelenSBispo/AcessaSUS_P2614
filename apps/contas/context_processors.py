@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from .models import Cadastro
 from .perfis import filtrar_por_orgao, orgao_de, perfil_de, possui_permissao
 
@@ -17,4 +19,13 @@ def perfil(request):
         ),
         "orgao_usuario": orgao_de(usuario) if autenticado else None,
         "e_administrador": autenticado and usuario.is_superuser,
+    }
+
+
+def sistema(request):
+    """Versão e ambiente em execução, exibidos no menu e na tela de entrada."""
+    return {
+        "versao_sistema": settings.ACESSASUS_VERSAO,
+        "ambiente_sistema": settings.ACESSASUS_AMBIENTE,
+        "modo_demo": settings.ACESSASUS_MODO_DEMO,
     }
