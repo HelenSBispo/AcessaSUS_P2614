@@ -11,5 +11,5 @@ preenchidos com dados reais do projeto. A fala sugerida e o tempo de cada slide 
 | 9 | Demonstração ao vivo | Gustavo e Pietro |
 | 10, 11, 12 | Riscos e dívida técnica; resultados e conclusão (“com ressalvas”); defesa e perguntas | Guilherme e todos |
 
-Antes de apresentar, preencha a **data** na capa. Roteiro completo: [docs/demo/roteiro-demo.md](../demo/roteiro-demo.md).
+Demo Day: 08/12/2026. Roteiro completo: [docs/demo/roteiro-demo.md](../demo/roteiro-demo.md).
 Links das evidências: [docs/defesa/evidencias.md](../defesa/evidencias.md).
